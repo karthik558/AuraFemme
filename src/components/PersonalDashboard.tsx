@@ -253,10 +253,11 @@ export const PersonalDashboard = memo(function PersonalDashboard({ userProfile, 
 
         <div className="dashboard-hero-image" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           <div className="lp-3d-float" style={{ transform: 'scale(1.2)' }}>
-            <div className="css-orb-container">
+            <div className={`css-orb-container ${isPregnancyMode ? 'pregnancy-mode' : 'cycle-mode'}`}>
               <div className="css-orb-core"></div>
               <div className="css-orb-ring ring-1"></div>
               <div className="css-orb-ring ring-2"></div>
+              <div className="css-orb-ring ring-3"></div>
               <div className="css-orb-particle p1"></div>
               <div className="css-orb-particle p2"></div>
               <div className="css-orb-particle p3"></div>
