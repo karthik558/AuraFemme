@@ -84,7 +84,14 @@ export default function BiologicalDial({ hormones, day }: BiologicalDialProps) {
               <feGaussianBlur stdDeviation="2" result="blur" />
               <feComposite in="SourceGraphic" in2="blur" operator="over" />
             </filter>
+            <radialGradient id="dialCenterGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.25" />
+              <stop offset="80%" stopColor="transparent" stopOpacity="0" />
+            </radialGradient>
           </defs>
+
+          {/* Ambient Liquid Pulse Aura */}
+          <circle cx="100" cy="100" r="92" fill="url(#dialCenterGlow)" opacity="0.6" />
           
           {hormones.map((h, i) => {
             const radius = 85 - (i * 18);
@@ -96,8 +103,8 @@ export default function BiologicalDial({ hormones, day }: BiologicalDialProps) {
                   cx="100" cy="100" r={radius} 
                   fill="none" 
                   stroke={h.color} 
-                  strokeWidth="10" 
-                  opacity="0.08" 
+                  strokeWidth="8" 
+                  opacity="0.1" 
                 />
                 {/* Glowing Progress */}
                 <circle 
@@ -106,10 +113,10 @@ export default function BiologicalDial({ hormones, day }: BiologicalDialProps) {
                   cx="100" cy="100" r={radius} 
                   fill="none" 
                   stroke={h.color} 
-                  strokeWidth="10" 
+                  strokeWidth="8" 
                   strokeLinecap="round"
                   filter="url(#heavyGlow)"
-                  opacity="0.6"
+                  opacity="0.65"
                   style={{ strokeDasharray: `0 ${circumference}` }}
                 />
                 {/* Solid Core Progress */}
@@ -119,7 +126,7 @@ export default function BiologicalDial({ hormones, day }: BiologicalDialProps) {
                   cx="100" cy="100" r={radius} 
                   fill="none" 
                   stroke={h.color} 
-                  strokeWidth="6" 
+                  strokeWidth="5" 
                   strokeLinecap="round"
                   filter="url(#softGlow)"
                   style={{ strokeDasharray: `0 ${circumference}` }}

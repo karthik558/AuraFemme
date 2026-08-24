@@ -23,6 +23,7 @@ import { useGSAP } from '@gsap/react';
 import { CinematicPreloader } from './CinematicPreloader';
 import { useAppStore } from '../store';
 import auraLogo from '../assets/icon-color.png';
+import BioAuraVisualizer from './BioAuraVisualizer';
 import './LandingPage.css';
 
 interface LandingPageProps {
@@ -351,17 +352,12 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
                     ))}
                   </div>
                 </div>
-                <div className="lp-3d-float" style={{ width: '100%', height: '350px', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                  <div className="css-orb-container">
-                    <div className="css-orb-core"></div>
-                    <div className="css-orb-ring ring-1"></div>
-                    <div className="css-orb-ring ring-2"></div>
-                    <div className="css-orb-particle p1"></div>
-                    <div className="css-orb-particle p2"></div>
-                    <div className="css-orb-particle p3"></div>
-                    <div className="css-orb-particle p4"></div>
-                    <div className="css-orb-particle p5"></div>
-                  </div>
+                <div className="lp-3d-float" style={{ width: '100%', minHeight: '350px', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                  <BioAuraVisualizer 
+                    phase="menstruation"
+                    cycleDay={14}
+                    cycleLength={28}
+                  />
                 </div>
               </div>
             </div>

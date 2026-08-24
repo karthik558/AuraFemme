@@ -1,7 +1,8 @@
+/* CinematicPreloader.css - Fast, Elegant Luxury Preloader */
+
 .cinematic-preloader-wrapper {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100vw;
   height: 100vh;
   z-index: 999999;
@@ -9,45 +10,78 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  pointer-events: none;
-  transition: background 0.3s ease;
+  background: #0d090a;
+  user-select: none;
+  pointer-events: auto;
 }
 
-.dna-blob-container {
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  filter: url(#goo);
+:root:not([data-theme='dark']) .cinematic-preloader-wrapper {
+  background: #fff8f8;
 }
 
-.dna-column {
-  position: relative;
-  width: 25px;
-  height: 120px;
+.preloader-content {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
 }
 
-.dna-dot {
+/* Glowing Liquid Blood Droplet Emblem */
+.preloader-emblem {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preloader-drop-svg {
+  width: 52px;
+  height: 52px;
+  filter: drop-shadow(0 0 20px rgba(225, 29, 72, 0.6));
+  animation: preloaderBreathe 1.5s ease-in-out infinite alternate;
+}
+
+.preloader-pulse-ring {
   position: absolute;
-  width: 25px;
-  height: 25px;
-  background-color: var(--accent-primary);
+  inset: 0;
   border-radius: 50%;
-  will-change: transform;
+  border: 1.5px solid rgba(225, 29, 72, 0.4);
+  animation: preloaderPulseRing 2s cubic-bezier(0.1, 0.8, 0.3, 1) infinite;
 }
 
-.dna-top {
-  background: var(--accent-primary);
+@keyframes preloaderBreathe {
+  0% { transform: scale(0.94); filter: drop-shadow(0 0 16px rgba(225, 29, 72, 0.45)); }
+  100% { transform: scale(1.06); filter: drop-shadow(0 0 28px rgba(225, 29, 72, 0.8)); }
 }
 
-.dna-bottom {
-  background: var(--accent-primary);
-  filter: brightness(0.8);
+@keyframes preloaderPulseRing {
+  0% { transform: scale(0.7); opacity: 0.8; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.preloader-brand-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: var(--text-strong, #ffffff);
+  text-transform: uppercase;
+  margin: 0;
+  line-height: 1.2;
+}
+
+:root:not([data-theme='dark']) .preloader-brand-title {
+  color: #1e0d10;
+}
+
+.preloader-subtitle {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #e11d48;
+  text-transform: uppercase;
+  margin-top: 0.25rem;
+  opacity: 0.9;
 }

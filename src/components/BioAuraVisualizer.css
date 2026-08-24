@@ -1,0 +1,244 @@
+/* BioAuraVisualizer.css - Luxury Feminine & Blood Aura Visualizer */
+
+.bio-aura-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+  user-select: none;
+}
+
+.bio-aura-svg-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-width: 280px;
+  max-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  perspective: 1000px;
+}
+
+.bio-aura-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 16px 40px var(--aura-glow));
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s ease;
+}
+
+.bio-aura-svg-wrap:hover .bio-aura-svg {
+  transform: scale(1.04);
+  filter: drop-shadow(0 22px 52px var(--aura-glow-hover));
+}
+
+/* Phase color variables */
+.bio-aura-container {
+  --aura-core-1: #e11d48;
+  --aura-core-2: #9f1239;
+  --aura-core-3: #4c0519;
+  --aura-glow: rgba(225, 29, 72, 0.25);
+  --aura-glow-hover: rgba(225, 29, 72, 0.45);
+  --aura-stroke: #fb7185;
+  --aura-secondary: #f43f5e;
+}
+
+.bio-aura-container.phase-menstruation {
+  --aura-core-1: #e11d48;
+  --aura-core-2: #881337;
+  --aura-core-3: #4c0519;
+  --aura-glow: rgba(225, 29, 72, 0.3);
+  --aura-glow-hover: rgba(225, 29, 72, 0.5);
+  --aura-stroke: #f43f5e;
+  --aura-secondary: #be123c;
+}
+
+.bio-aura-container.phase-follicular {
+  --aura-core-1: #ec4899;
+  --aura-core-2: #9d174d;
+  --aura-core-3: #0369a1;
+  --aura-glow: rgba(236, 72, 153, 0.28);
+  --aura-glow-hover: rgba(236, 72, 153, 0.48);
+  --aura-stroke: #f472b6;
+  --aura-secondary: #06b6d4;
+}
+
+.bio-aura-container.phase-ovulation {
+  --aura-core-1: #f59e0b;
+  --aura-core-2: #e11d48;
+  --aura-core-3: #991b1b;
+  --aura-glow: rgba(245, 158, 11, 0.32);
+  --aura-glow-hover: rgba(245, 158, 11, 0.55);
+  --aura-stroke: #fbbf24;
+  --aura-secondary: #ef4444;
+}
+
+.bio-aura-container.phase-luteal {
+  --aura-core-1: #be185d;
+  --aura-core-2: #701a75;
+  --aura-core-3: #c2410c;
+  --aura-glow: rgba(190, 24, 93, 0.28);
+  --aura-glow-hover: rgba(190, 24, 93, 0.48);
+  --aura-stroke: #f472b6;
+  --aura-secondary: #ea580c;
+}
+
+.bio-aura-container.pregnancy-mode {
+  --aura-core-1: #0ea5e9;
+  --aura-core-2: #4338ca;
+  --aura-core-3: #7e22ce;
+  --aura-glow: rgba(14, 165, 233, 0.3);
+  --aura-glow-hover: rgba(14, 165, 233, 0.5);
+  --aura-stroke: #38bdf8;
+  --aura-secondary: #a855f7;
+}
+
+/* Animations */
+.bio-aura-atmosphere {
+  transform-origin: 200px 200px;
+  animation: bioAuraBreathe 6s ease-in-out infinite alternate;
+}
+
+@keyframes bioAuraBreathe {
+  0% { transform: scale(0.92); opacity: 0.8; }
+  50% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(0.95); opacity: 0.85; }
+}
+
+.bio-droplet-core {
+  transform-origin: 200px 200px;
+  animation: bioDropletFluid 6s ease-in-out infinite alternate;
+}
+
+@keyframes bioDropletFluid {
+  0% { transform: scale(1) translateY(0px) rotate(0deg); }
+  33% { transform: scale(1.02, 0.98) translateY(-2px) rotate(0.8deg); }
+  66% { transform: scale(0.98, 1.02) translateY(1px) rotate(-0.5deg); }
+  100% { transform: scale(1.01, 0.99) translateY(0px) rotate(0.3deg); }
+}
+
+.bio-feminine-path {
+  transform-origin: 200px 200px;
+  animation: bioFeminineFlow 7s ease-in-out infinite alternate;
+}
+
+@keyframes bioFeminineFlow {
+  0% { transform: translateY(0px) scale(0.99); opacity: 0.88; }
+  50% { transform: translateY(-2.5px) scale(1.01); opacity: 1; }
+  100% { transform: translateY(1px) scale(1); opacity: 0.92; }
+}
+
+.bio-wave-resonance-1 {
+  transform-origin: 200px 200px;
+  animation: bioWaveResonance 4.5s cubic-bezier(0.15, 0.8, 0.35, 1) infinite;
+}
+
+.bio-wave-resonance-2 {
+  transform-origin: 200px 200px;
+  animation: bioWaveResonance 4.5s cubic-bezier(0.15, 0.8, 0.35, 1) infinite 2.25s;
+}
+
+@keyframes bioWaveResonance {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.6;
+    stroke-width: 2px;
+  }
+  60% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: scale(1.26);
+    opacity: 0;
+    stroke-width: 0.3px;
+  }
+}
+
+.bio-orbital-ring-1 {
+  transform-origin: 200px 200px;
+  animation: bioOrbitSpin 36s linear infinite;
+}
+
+.bio-orbital-ring-2 {
+  transform-origin: 200px 200px;
+  animation: bioOrbitSpinReverse 28s linear infinite;
+}
+
+@keyframes bioOrbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes bioOrbitSpinReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+/* Elegant Metadata Text Card Below SVG */
+.bio-aura-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  width: 100%;
+  text-align: center;
+}
+
+.bio-aura-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--bg-inset, rgba(0, 0, 0, 0.04));
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-full, 9999px);
+  border: 1px solid var(--border-subtle, rgba(225, 29, 72, 0.12));
+  backdrop-filter: blur(8px);
+}
+
+.bio-aura-day {
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--text-strong);
+  letter-spacing: -0.01em;
+}
+
+.bio-aura-divider {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--aura-stroke);
+}
+
+.bio-aura-phase {
+  font-size: 0.725rem;
+  font-weight: 700;
+  color: var(--aura-stroke);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.bio-aura-caption {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Interactive pulse */
+.interactive-burst .bio-droplet-core {
+  animation: bioBurst 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes bioBurst {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}

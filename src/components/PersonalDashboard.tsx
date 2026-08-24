@@ -9,6 +9,7 @@ import type { UserProfile, CycleMetrics } from '../types';
 import { formatUtcDateLabel } from '../utils/calculator';
 import { useAppStore } from '../store';
 import SystemAnatomyTracker from './SystemAnatomyTracker';
+import BioAuraVisualizer from './BioAuraVisualizer';
 
 import './PersonalDashboard.css';
 import './LandingPage.css';
@@ -187,17 +188,12 @@ export const PersonalDashboard = memo(function PersonalDashboard({ userProfile, 
         </div>
 
         <div className="dashboard-hero-image">
-          <div className="lp-3d-float">
-            <div className="css-orb-container cycle-mode">
-              <div className="css-orb-core"></div>
-              <div className="css-orb-ring ring-1"></div>
-              <div className="css-orb-ring ring-2"></div>
-              <div className="css-orb-ring ring-3"></div>
-              <div className="css-orb-particle p1"></div>
-              <div className="css-orb-particle p2"></div>
-              <div className="css-orb-particle p3"></div>
-            </div>
-          </div>
+          <BioAuraVisualizer 
+            phase={hoveredPhase || metrics.currentPhase}
+            cycleDay={metrics.cycleDay}
+            cycleLength={metrics.cycleLength}
+            isPregnancyMode={goal === 'conceive'}
+          />
         </div>
       </div>
 
