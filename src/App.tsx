@@ -1,7 +1,5 @@
 import auraLogo from './assets/icon-color.png'
-import pregnancyLogo from './assets/icon-color-purple.png'
 import faviconRed from './assets/favicon.png'
-import faviconBlue from './assets/favicon-gradient-blue.png'
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import {
@@ -18,10 +16,8 @@ import {
   Settings2,
   X,
   Heart,
-  Plus,
 } from 'lucide-react'
 import React, { useEffect, useMemo, useState, useRef, Suspense } from 'react'
-import { GooeyBloodTransition } from './components/GooeyBloodTransition'
 import { CinematicPreloader } from './components/CinematicPreloader'
 import { DateTriplet } from './components/DateTriplet'
 import { DailyLogEditor } from './components/DailyLogEditor'
@@ -36,10 +32,8 @@ import {
   clampNumber,
   formatUtcDateLabel,
   utcTodayIso,
-  diffUtcDays,
-  buildPregnancyMetrics,
 } from './utils/calculator'
-import type { CycleDayInfo, CycleGoal, CycleInput, ThemeMode, UserProfile } from './types'
+import type { CycleDayInfo, CycleGoal, CycleInput, UserProfile } from './types'
 import './App.css'
 
 const CalendarGrid = React.lazy(() => import('./components/CalendarGrid').then(m => ({ default: m.CalendarGrid })))
@@ -79,20 +73,9 @@ const tabCopy: Record<TabKey, { title: string; subtitle: string }> = {
   },
 }
 
-const getTabCopy = (tab: TabKey, appMode: 'cycle' | 'pregnancy' | 'postpartum' | undefined) => {
-  const base = { ...tabCopy[tab] }
-  if (appMode === 'pregnancy') {
-    if (tab === 'overview') {
-      base.title = 'Dashboard'
-      base.subtitle = 'Trimester intelligence and maternal signals.'
-    } else if (tab === 'reports') {
-      base.title = 'Reports'
-      base.subtitle = 'Generate clinical maternal exports.'
-    }
-  }
-  return base
+const getTabCopy = (tab: TabKey) => {
+  return tabCopy[tab]
 }
-
 
 const getMobileNavIcon = (tab: TabKey) => {
   switch (tab) {
@@ -118,52 +101,25 @@ const getMobileNavTitle = (tab: TabKey) => {
 
 const goalOptions: Array<{ value: CycleGoal; label: string; tone: string; icon: React.ReactNode; desc: string }> = [
   { value: 'track', label: 'Track', tone: 'active', icon: <Activity size={16} />, desc: 'Neutral cycle logging & insights' },
-  { value: 'conceive', label: 'Conceive', tone: 'active', icon: <Heart size={16} />, desc: 'Optimize fertile window timing' },
-  { value: 'avoid', label: 'Avoid', tone: 'active', icon: <ShieldAlert size={16} />, desc: 'Higher caution & risk alerts' },
+  { value: 'conceive', label: 'Conceive', tone: 'warning', icon: <Baby size={16} />, desc: 'Maximize fertility window timing' },
+  { value: 'avoid', label: 'Avoid', tone: 'danger', icon: <ShieldAlert size={16} />, desc: 'Abstinence & barrier safety alerts' },
 ]
 
-interface AppProps {
-  onGoHome?: () => void;
-}
-
-function App({ onGoHome }: AppProps = {}) {
-  const appRef = useRef<HTMLDivElement>(null);
-
-  const [isCreatingProfile, setIsCreatingProfile] = useState(false)
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+export function App({ onGoHome }: { onGoHome?: () => void }) {
+  const store = useAppStore()
+  const appRef = useRef<HTMLDivElement>(null)
+  const mobileNavRef = useRef<HTMLElement>(null)
   const [isArticleOpen, setIsArticleOpen] = useState(false)
-  const mobileNavRef = useRef<HTMLElement>(null);
-  const [inspectorMetric, setInspectorMetric] = useState<'ovulation' | 'period' | 'quality' | 'phase' | null>(null);
-  const lastScrollY = useRef(0)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [inspectorMetric, setInspectorMetric] = useState<'ovulation' | 'period' | 'quality' | 'phase' | null>(null)
+  const [isCreatingProfile, setIsCreatingProfile] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    let ticking = false;
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const currentScrollY = window.scrollY
-          if (mobileNavRef.current) {
-            if (currentScrollY > lastScrollY.current && currentScrollY > 100) {
-              mobileNavRef.current.classList.add('nav-hidden')
-            } else if (currentScrollY < lastScrollY.current) {
-              mobileNavRef.current.classList.remove('nav-hidden')
-            }
-          }
-          lastScrollY.current = currentScrollY
-          ticking = false;
-        });
-        ticking = true;
-      }
-    }
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
+  // Run legacy migration once on mount
   useEffect(() => {
     migrateLegacyStorage()
   }, [])
 
-  const store = useAppStore()
   const {
     activeTab, setActiveTab,
     ready, setReady,
@@ -190,9 +146,9 @@ function App({ onGoHome }: AppProps = {}) {
   useEffect(() => {
     const favicon = document.querySelector('link[rel="icon"]') as HTMLLinkElement;
     if (favicon) {
-      favicon.href = userProfile?.appMode === 'pregnancy' ? faviconBlue : faviconRed;
+      favicon.href = faviconRed;
     }
-  }, [userProfile?.appMode]);
+  }, []);
   
   const [draftLastPeriodDate, setDraftLastPeriodDate] = useState(lastPeriodDate)
   const [draftCycleLength, setDraftCycleLength] = useState(cycleLength)
@@ -234,11 +190,11 @@ function App({ onGoHome }: AppProps = {}) {
   const saveBtnRef = useRef<HTMLButtonElement>(null)
 
   const visibleTabs = useMemo(() => 
-    (Object.keys(tabCopy) as TabKey[]).filter(tab => !(userProfile?.appMode === 'pregnancy' && tab === 'safety')),
-    [userProfile?.appMode]
+    Object.keys(tabCopy) as TabKey[],
+    []
   )
 
-  // GSAP powered innovative active tab pop animation (spring scale on switch for premium feel)
+  // GSAP active tab pop animation
   useEffect(() => {
     const activeEl = document.querySelector('.mobile-nav-item.active .icon-wrapper') as HTMLElement;
     if (activeEl) {
@@ -252,14 +208,13 @@ function App({ onGoHome }: AppProps = {}) {
   useGSAP(() => {
     if (!ready || authMode === 'unauthenticated') return;
     
-    // Initial App Load Animations
     gsap.fromTo('.app-header', 
-      { y: -20, opacity: 0 }, 
-      { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out', clearProps: 'transform' }
+      { y: -15, opacity: 0 }, 
+      { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out', clearProps: 'all' }
     );
     gsap.fromTo('.main-content', 
-      { y: 30, opacity: 0 }, 
-      { y: 0, opacity: 1, duration: 0.8, delay: 0.15, ease: 'power3.out', clearProps: 'transform' }
+      { y: 20, opacity: 0 }, 
+      { y: 0, opacity: 1, duration: 0.5, delay: 0.1, ease: 'power2.out', clearProps: 'all' }
     );
   }, { scope: appRef, dependencies: [ready, authMode] });
 
@@ -281,11 +236,6 @@ function App({ onGoHome }: AppProps = {}) {
   const handleSelectDay = React.useCallback((day: CycleDayInfo) => {
     setSelectedDay(day);
   }, []);
-  useEffect(() => {
-    if (userProfile?.appMode === 'pregnancy' && activeTab === 'safety') {
-      setActiveTab('overview')
-    }
-  }, [userProfile?.appMode, activeTab, setActiveTab])
 
   const handleCompleteOnboarding = (profile: UserProfile) => {
     const newId = Date.now().toString()
@@ -294,143 +244,159 @@ function App({ onGoHome }: AppProps = {}) {
     setLastPeriodDate(profile.lastPeriodDate)
     setCycleLength(profile.cycleLength)
     setBleedingDuration(profile.bleedingDuration)
-    setLogs({})
-    setIsCreatingProfile(false)
     handleSetAuthMode('authenticated')
+    setIsCreatingProfile(false)
   }
 
   const handleLogin = (id?: string) => {
     if (id) {
       store.restoreAccount(id)
-    } else if (userProfile) {
-      setLastPeriodDate(userProfile.lastPeriodDate)
-      setCycleLength(userProfile.cycleLength)
-      setBleedingDuration(userProfile.bleedingDuration)
     }
-    setIsCreatingProfile(false)
     handleSetAuthMode('authenticated')
   }
 
-  const handleGuestLogin = () => {
-    store.archiveCurrentAccount()
+  const handleDeleteProfile = () => {
+    localStorage.removeItem('aura-femme-profile')
+    localStorage.removeItem('aura-femme-logs')
+    localStorage.removeItem('aura-femme-baseline')
+    localStorage.removeItem('aura-femme-authmode')
+    setUserProfile(null)
+    setLogs({})
     setLastPeriodDate(addUtcDays(utcTodayIso(), -12))
     setCycleLength(28)
     setBleedingDuration(5)
-    setUserProfile({
-      name: 'Guest User',
-      managementType: 'self',
-      lastPeriodDate: addUtcDays(utcTodayIso(), -12),
-      cycleLength: 28,
-      bleedingDuration: 5,
-      appMode: 'cycle'
-    })
-    store.setAccountId(null)
-    setIsCreatingProfile(false)
-    handleSetAuthMode('guest')
-  }
-
-  const handleDeleteProfile = () => {
-    setUserProfile(null)
-    setLogs({})
-    store.setAccountId(null)
     handleSetAuthMode('unauthenticated')
   }
 
-  const handleExportData = () => {
-    const exportData = {
-      userName: userProfile?.name,
-      userProfile,
-      baseline: {
-        cycleLength,
-        lutealPhaseLength,
-        bleedingDuration,
-        lastIntercourseDate,
-        goal,
-        pastPeriodDates
-      },
-      metrics,
-      logs,
-      caseStudy: sharedCaseStudy
-    }
-    const dataStr = JSON.stringify(exportData, null, 2)
-    const blob = new Blob([dataStr], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `aura-femme-data-${utcTodayIso()}.json`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+  const handleGuestLogin = () => {
+    handleSetAuthMode('guest')
   }
 
-  const handleImportData = async (file: File) => {
+  const handleSaveDrafts = () => {
+    setLastPeriodDate(draftLastPeriodDate)
+    setCycleLength(draftCycleLength)
+    setBleedingDuration(draftBleedingDuration)
+    setGoal(draftGoal)
+    setLutealPhaseLength(draftLutealPhaseLength)
+    
+    if (userProfile) {
+      setUserProfile({
+        ...userProfile,
+        lastPeriodDate: draftLastPeriodDate,
+        cycleLength: draftCycleLength,
+        bleedingDuration: draftBleedingDuration,
+      })
+    }
+
+    setIsSaved(true)
+    if (saveBtnRef.current) {
+      gsap.fromTo(saveBtnRef.current, 
+        { scale: 0.95 },
+        { scale: 1, duration: 0.3, ease: 'back.out(2)' }
+      )
+    }
+
+    setTimeout(() => {
+      setIsSaved(false)
+    }, 2000)
+  }
+
+  const handleExportData = React.useCallback(() => {
+    const dataToExport = {
+      userProfile,
+      baseline: {
+        lastPeriodDate,
+        cycleLength,
+        bleedingDuration,
+        lutealPhaseLength,
+        goal,
+        lastIntercourseDate,
+        pastPeriodDates
+      },
+      logs
+    }
+    const blob = new Blob([JSON.stringify(dataToExport, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `aura-femme-data-${utcTodayIso()}.json`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    store.addToast('Profile and logs exported successfully.', 'success')
+  }, [userProfile, lastPeriodDate, cycleLength, bleedingDuration, lutealPhaseLength, goal, lastIntercourseDate, pastPeriodDates, logs, store])
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
     try {
       const text = await file.text()
       const parsed = JSON.parse(text)
-      if (parsed && parsed.logs && typeof parsed.logs === 'object') {
-        setLogs((prev) => ({ ...prev, ...parsed.logs }))
-        if (parsed.baseline && Array.isArray(parsed.baseline.pastPeriodDates)) {
-          // Merge and deduplicate past dates
-          setPastPeriodDates(Array.from(new Set([...pastPeriodDates, ...parsed.baseline.pastPeriodDates])).sort())
+      if (parsed && (parsed.userProfile || parsed.baseline || parsed.logs)) {
+        if (parsed.userProfile) setUserProfile(parsed.userProfile)
+        if (parsed.baseline) {
+          if (parsed.baseline.lastPeriodDate) setLastPeriodDate(parsed.baseline.lastPeriodDate)
+          if (parsed.baseline.cycleLength) setCycleLength(parsed.baseline.cycleLength)
+          if (parsed.baseline.bleedingDuration) setBleedingDuration(parsed.baseline.bleedingDuration)
+          if (parsed.baseline.lutealPhaseLength) setLutealPhaseLength(parsed.baseline.lutealPhaseLength)
+          if (parsed.baseline.goal) setGoal(parsed.baseline.goal)
+          if (parsed.baseline.lastIntercourseDate) setLastIntercourseDate(parsed.baseline.lastIntercourseDate)
+          if (parsed.baseline.pastPeriodDates) setPastPeriodDates(parsed.baseline.pastPeriodDates)
         }
-        store.addToast('Data imported successfully!', 'success')
+        if (parsed.logs) {
+          setLogs(parsed.logs)
+        }
+        store.addToast('Data restored successfully.', 'success')
       } else {
-        store.addToast('Invalid data format. Could not import.', 'error')
+        store.addToast('Invalid backup file format.', 'error')
       }
     } catch (err) {
-      console.error(err)
-      store.addToast('Failed to parse file.', 'error')
+      store.addToast('Failed to parse backup JSON file.', 'error')
     }
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      handleImportData(file)
-    }
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
-  }
-
-  // Keyboard Shortcuts
+  // Keyboard Shortcuts Hook
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if user is typing in an input or textarea
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
-
-      // Settings
-      if ((e.metaKey || e.ctrlKey) && e.key === ',') {
-        e.preventDefault();
-        setIsSettingsOpen(true);
-      }
-      if (e.key === '?' && e.shiftKey) {
-        e.preventDefault();
-        setIsSettingsOpen(true);
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
       }
       
-      // Tab Switching (1-6)
-      if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
-        switch (e.key) {
-          case '1': handleTabChange('overview'); break;
-          case '2': handleTabChange('calendar'); break;
-          case '3': handleTabChange('safety'); break;
-          case '4': handleTabChange('reports'); break;
-          case '5': handleTabChange('history'); break;
-          case '6': handleTabChange('reference'); break;
-        }
+      const keyMap: Record<string, TabKey> = {
+        '1': 'overview',
+        '2': 'calendar',
+        '3': 'safety',
+        '4': 'reports',
+        '5': 'history',
+        '6': 'reference'
+      };
+      
+      if (keyMap[e.key]) {
+        e.preventDefault();
+        handleTabChange(keyMap[e.key]);
       }
       
-      // Export/Import
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'e') {
         e.preventDefault();
         handleExportData();
       }
+
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') {
         e.preventDefault();
         fileInputRef.current?.click();
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+        e.preventDefault();
+        setIsSettingsOpen(prev => !prev);
+      }
+
+      if (e.key === 'Escape') {
+        setSelectedDay(null);
+        setIsSettingsOpen(false);
+        setInspectorMetric(null);
       }
 
       // Toggles
@@ -439,24 +405,10 @@ function App({ onGoHome }: AppProps = {}) {
         const currentTheme = useAppStore.getState().themeMode;
         useAppStore.getState().setThemeMode(currentTheme === 'light' ? 'dark' : 'light');
       }
-      
-      if (e.key === 'P' && e.shiftKey && !e.metaKey && !e.ctrlKey) {
-        e.preventDefault();
-        const state = useAppStore.getState();
-        if (state.userProfile) {
-          state.setUserProfile({
-            ...state.userProfile,
-            appMode: state.userProfile.appMode === 'pregnancy' ? 'cycle' : 'pregnancy'
-          });
-        }
-      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [setActiveTab, handleExportData]);
-
-
-
+  }, [handleTabChange, handleExportData]);
 
   const cycleInput = useMemo<CycleInput>(
     () => ({
@@ -473,14 +425,6 @@ function App({ onGoHome }: AppProps = {}) {
   const calendarDays = useMemo(() => generateAllCycleDays(pastPeriodDates, draftLastPeriodDate, cycleInput), [pastPeriodDates, draftLastPeriodDate, cycleInput])
 
   const advisory = useMemo(() => {
-    if (userProfile?.appMode === 'pregnancy') {
-      return {
-        title: 'Pregnancy Mode Active',
-        body: 'Maternal tracking is currently engaged. Standard cycle parameters and goals are suppressed to focus on gestational progress.',
-        icon: <Activity className="w-5 h-5" />,
-      }
-    }
-
     const fertileCaution = metrics.currentPhase === 'ovulation' || metrics.currentPhase === 'luteal'
     switch (draftGoal) {
       case 'track':
@@ -508,48 +452,16 @@ function App({ onGoHome }: AppProps = {}) {
           icon: <ShieldAlert className="w-5 h-5" />,
         }
     }
-  }, [draftGoal, metrics.currentPhase, metrics.ovulationCountdown, userProfile?.appMode])
+  }, [draftGoal, metrics.currentPhase, metrics.ovulationCountdown])
 
   const activeDay = useMemo(() => {
     if (!calendarDays.length) return null
     if (selectedDay) {
       return calendarDays.find((day) => day.dateIso === selectedDay.dateIso) ?? null
     }
-    // Default to today
     const todayIso = utcTodayIso()
     return calendarDays.find((day) => day.dateIso === todayIso) ?? calendarDays[0]
   }, [calendarDays, selectedDay])
-
-
-
-
-  // Long press functionality update: long press a tab for quick innovative actions
-  let longPressTimeout: ReturnType<typeof setTimeout> | null = null;
-  const handleTabPointerDown = (tab: TabKey, _e: React.PointerEvent) => {
-    longPressTimeout = setTimeout(() => {
-      // Innovative quick action on long press
-      if (tab === 'overview') {
-        // Quick log: switch to calendar (where logging happens) and give feedback
-        handleTabChange('calendar');
-        store.addToast('Quick log mode — tap a day to log symptoms', 'info');
-      } else if (tab === 'calendar') {
-        // Go to today
-        store.addToast('Jumped to today\'s date', 'success');
-        // Could integrate with selectedDay but for now feedback + stay
-      } else if (tab === 'reports') {
-        setIsSettingsOpen(true); // or trigger export, but settings for now as proxy
-        store.addToast('Quick access to data tools', 'info');
-      } else {
-        store.addToast(`Quick action for ${getMobileNavTitle(tab)}`, 'info');
-      }
-    }, 550);
-  };
-  const handleTabPointerUp = () => {
-    if (longPressTimeout) {
-      clearTimeout(longPressTimeout);
-      longPressTimeout = null;
-    }
-  };
 
   if (authMode === 'unauthenticated') {
     if (!isCreatingProfile && (userProfile || Object.keys(store.inactiveAccounts).length > 0)) {
@@ -558,7 +470,7 @@ function App({ onGoHome }: AppProps = {}) {
         inactiveAccounts={store.inactiveAccounts}
         onLogin={handleLogin} 
         onGuest={handleGuestLogin} 
-        onDeleteProfile={(id) => {
+        onDeleteProfile={(id?: string) => {
           if (!id || id === store.accountId) {
             handleDeleteProfile()
           } else {
@@ -606,11 +518,10 @@ function App({ onGoHome }: AppProps = {}) {
     />
   }
 
-  // Hide logs if we are in guest mode
   const activeLogs = authMode === 'guest' ? {} : logs;
 
   if (!ready) {
-    return <CinematicPreloader onComplete={() => setReady(true)} appMode={userProfile?.appMode || 'cycle'} themeMode={themeMode} />
+    return <CinematicPreloader onComplete={() => setReady(true)} themeMode={themeMode} />
   }
 
   return (
@@ -619,36 +530,9 @@ function App({ onGoHome }: AppProps = {}) {
       <div className="app-container">
         <header className="app-header">
           <div className="header-content">
-            {/* Left: AppModeSwitcher */}
-            <div className="header-left">
-              <AppModeSwitcher 
-                mode={userProfile?.appMode || 'cycle'} 
-                themeMode={themeMode}
-                onChange={(newMode) => {
-                  if (userProfile) {
-                    const nextProfile = { ...userProfile, appMode: newMode }
-                    setUserProfile(nextProfile)
-                    localStorage.setItem('aura-femme-profile', JSON.stringify(nextProfile))
-                  } else {
-                    setUserProfile({
-                      name: 'Guest User',
-                      managementType: 'self',
-                      lastPeriodDate: addUtcDays(utcTodayIso(), -12),
-                      cycleLength: 28,
-                      bleedingDuration: 5,
-                      appMode: newMode
-                    })
-                  }
-                }} 
-              />
-            </div>
-
-            {/* Center Logo */}
+            {/* Logo */}
             <div className="header-brand" style={{ cursor: 'pointer' }} onClick={() => onGoHome ? onGoHome() : handleTabChange('overview')}>
-              <picture>
-                <source media="(max-width: 768px)" srcSet={userProfile?.appMode === 'pregnancy' ? pregnancyLogo : auraLogo} />
-                <img src={userProfile?.appMode === 'pregnancy' ? pregnancyLogo : auraLogo} alt="Aura Femme Logo" className="brand-logo-img" />
-              </picture>
+              <img src={auraLogo} alt="Aura Femme Logo" className="brand-logo-img" />
             </div>
             
             {/* Right: Actions */}
@@ -671,159 +555,147 @@ function App({ onGoHome }: AppProps = {}) {
         </header>
         
         <nav className="app-nav">
-          {(Object.keys(tabCopy) as TabKey[]).filter(tab => !(userProfile?.appMode === 'pregnancy' && tab === 'safety')).map((tab) => (
+          {visibleTabs.map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => handleTabChange(tab)}
-              className={`nav-item ${activeTab === tab ? 'active' : ''}`}
-              style={{ position: 'relative' }}
+              className={`nav-tab ${activeTab === tab ? 'active' : ''}`}
             >
-              {activeTab === tab && (
-                <div
-                  className="nav-active-bg"
-                />
-              )}
-              <span className="nav-item-content">
-                {getMobileNavIcon(tab)}
-                <span className="nav-item-text">{getTabCopy(tab, userProfile?.appMode).title}</span>
-              </span>
+              {tabCopy[tab].title}
             </button>
           ))}
         </nav>
 
-        <section className={`main-layout ${(activeTab === 'reference' && isArticleOpen) ? 'sidebar-hidden' : ''}`}>
-          <aside 
-            className={`sidebar ${activeTab !== 'overview' ? 'mobile-hidden' : ''} ${(activeTab === 'reference' && isArticleOpen) ? 'desktop-hidden' : ''}`}
-          >
-            <div className="premium-glass panel">
+        <section className="main-layout">
+          <aside className="sidebar">
+            <div className="glass-card panel">
               <div className="panel-header">
                 <div>
-                  <h2 className="panel-title" style={{ fontSize: '1.25rem' }}>Clinical Profile</h2>
+                  <p className="panel-label">Clinical Baseline</p>
+                  <h3 className="panel-title">Biological inputs</h3>
                 </div>
-                <Settings2 className="w-5 h-5 text-accent-primary" style={{ color: 'var(--accent-primary)' }} />
               </div>
 
               <div className="panel-body">
-                {userProfile?.appMode === 'pregnancy' ? (
-                  <DateTriplet label="Last period start date" value={draftLastPeriodDate} onChange={setDraftLastPeriodDate} />
-                ) : (
-                  <>
-                    <DateTriplet label="Last period start date" value={draftLastPeriodDate} onChange={setDraftLastPeriodDate} />
+                <div className="field-group">
+                  <div className="field-header">
+                    <span className="field-label">Goal Mode</span>
+                  </div>
+                  <div className="goal-segment-control">
+                    {goalOptions.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setDraftGoal(opt.value)}
+                        className={`goal-segment-btn ${draftGoal === opt.value ? 'active' : ''}`}
+                      >
+                        {opt.icon}
+                        <span>{opt.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-                    <SliderField label="Cycle duration" helper="21 to 40 days" value={draftCycleLength} min={21} max={40} onChange={setDraftCycleLength} />
-                    <SliderField label="Bleeding duration" helper="Menstruation length" value={draftBleedingDuration} min={2} max={10} onChange={setDraftBleedingDuration} />
-                    <SliderField label="Luteal phase" helper="Default 14 days" value={draftLutealPhaseLength} min={10} max={18} onChange={setDraftLutealPhaseLength} />
+                <div className="field-group">
+                  <div className="field-header">
+                    <span className="field-label">Last Period Start</span>
+                  </div>
+                  <DateTriplet 
+                    value={draftLastPeriodDate} 
+                    onChange={setDraftLastPeriodDate} 
+                  />
+                </div>
 
-                    <div className="field-group">
-                      <p className="field-label">Primary goal</p>
-                      <div className="goal-nav">
-                        {goalOptions.map((option) => (
-                          <button
-                            key={option.value}
-                            type="button"
-                            onClick={() => setDraftGoal(option.value)}
-                            className={`goal-nav-item ${draftGoal === option.value ? `active bg-${option.value}` : ''}`}
-                          >
-                            <span className="nav-item-content" style={{ justifyContent: 'center' }}>
-                              <span style={{ display: 'flex', alignItems: 'center' }}>{option.icon}</span>
-                              <span className="nav-item-text desktop-only">{option.label}</span>
-                            </span>
-                          </button>
-                        ))}
+                <div className="field-group">
+                  <div className="field-header">
+                    <span className="field-label">Past Period Log (Variance)</span>
+                    <button 
+                      type="button" 
+                      className="btn-text-sm"
+                      onClick={() => setIsAddingPastPeriod(!isAddingPastPeriod)}
+                    >
+                      {isAddingPastPeriod ? 'Cancel' : '+ Add Month'}
+                    </button>
+                  </div>
+
+                  {isAddingPastPeriod && (
+                    <div className="past-period-picker">
+                      <DateTriplet value={newPastDate} onChange={setNewPastDate} />
+                      <button 
+                        type="button" 
+                        className="btn btn-secondary btn-sm" 
+                        onClick={() => { handleAddPastDate(); setIsAddingPastPeriod(false); }}
+                        style={{ marginTop: '0.5rem', width: '100%' }}
+                      >
+                        Confirm Date
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="past-dates-chip-list">
+                    {pastPeriodDates.map(date => (
+                      <div key={date} className="past-date-chip">
+                        <span>{formatUtcDateLabel(date)}</span>
+                        <button type="button" onClick={() => handleRemovePastDate(date)} aria-label="Remove date">
+                          <X size={12} />
+                        </button>
                       </div>
-                      <p className="goal-active-desc">
-                        {goalOptions.find(o => o.value === draftGoal)?.desc}
+                    ))}
+                    {pastPeriodDates.length === 0 && (
+                      <p className="metric-helper" style={{ fontSize: '0.75rem', margin: '0.25rem 0' }}>
+                        No past dates logged yet. Add 2+ months for precise variance modeling.
                       </p>
-                    </div>
-                    
-                    <div className="field-group" style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-subtle)' }}>
-                      <p className="field-label" style={{ marginBottom: '0.75rem' }}>Historical Periods</p>
-                      <div className="date-pill-container">
-                        {pastPeriodDates.length === 0 ? (
-                          <p className="metric-helper" style={{ margin: 0, fontStyle: 'italic' }}>No past periods logged yet.</p>
-                        ) : (
-                          pastPeriodDates.map(date => (
-                            <div key={date} className="date-pill">
-                              <span>{date}</span>
-                              <button type="button" onClick={() => handleRemovePastDate(date)} className="date-pill-remove">
-                                <X className="w-3 h-3" />
-                              </button>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                        {!isAddingPastPeriod ? (
-                          <button 
-                            type="button" 
-                            onClick={() => setIsAddingPastPeriod(true)}
-                            className="btn btn-outline"
-                            style={{ padding: '0.5rem 1rem', width: '100%', display: 'flex', justifyContent: 'center', gap: '0.5rem', alignItems: 'center', background: 'transparent' }}
-                          >
-                            <Plus size={16} /> Add past period
-                          </button>
-                        ) : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'var(--bg-inset)', padding: '1rem', borderRadius: '12px', border: '1px solid var(--border-subtle)' }}>
-                            <DateTriplet 
-                              label="" 
-                              value={newPastDate} 
-                              onChange={setNewPastDate} 
-                              helper="Select the start date" 
-                            />
-                            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                              <button 
-                                type="button" 
-                                onClick={() => setIsAddingPastPeriod(false)}
-                                className="btn"
-                                style={{ padding: '0.5rem', flex: 1, border: '1px solid var(--border-subtle)', background: 'transparent', color: 'var(--text-main)', borderRadius: '8px' }}
-                              >
-                                Cancel
-                              </button>
-                              <button 
-                                type="button" 
-                                onClick={() => {
-                                  handleAddPastDate();
-                                  setIsAddingPastPeriod(false);
-                                }}
-                                className="btn"
-                                style={{ padding: '0.5rem', flex: 1, background: 'var(--bg-panel)', color: 'var(--text-strong)', border: '1px solid var(--border-subtle)', borderRadius: '8px' }}
-                                disabled={!newPastDate}
-                              >
-                                Add Date
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <SliderField
+                  label="Cycle Length"
+                  helper="Days per complete cycle"
+                  value={draftCycleLength}
+                  min={21}
+                  max={40}
+                  onChange={setDraftCycleLength}
+                />
+
+                <SliderField
+                  label="Bleeding Duration"
+                  helper="Days of menstrual flow"
+                  value={draftBleedingDuration}
+                  min={2}
+                  max={10}
+                  onChange={setDraftBleedingDuration}
+                />
+
+                <SliderField
+                  label="Luteal Phase Length"
+                  helper="Days between ovulation & next period"
+                  value={draftLutealPhaseLength}
+                  min={10}
+                  max={18}
+                  onChange={setDraftLutealPhaseLength}
+                />
+
+                {(draftLastPeriodDate !== lastPeriodDate ||
+                  draftCycleLength !== cycleLength ||
+                  draftBleedingDuration !== bleedingDuration ||
+                  draftGoal !== goal ||
+                  draftLutealPhaseLength !== lutealPhaseLength) && (
+                  <>
+                    <div className="active-changes-indicator" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--accent-primary)', fontSize: '0.8rem', fontWeight: 600, padding: '0.25rem 0' }}>
+                      <span className="pulsing-dot" />
+                      <span>Unsaved parameters will preview live</span>
                     </div>
 
-                    <div style={{ marginTop: '1rem' }}>
+                    <div className="field-group" style={{ marginTop: '0.5rem' }}>
                       <button 
                         ref={saveBtnRef}
-                        onClick={() => {
-                          // Commit Drafts to Main State
-                          setLastPeriodDate(draftLastPeriodDate)
-                          setCycleLength(draftCycleLength)
-                          setBleedingDuration(draftBleedingDuration)
-                          setGoal(draftGoal)
-                          setLutealPhaseLength(draftLutealPhaseLength)
-                          if (userProfile) {
-                            setUserProfile({ ...userProfile, lastPeriodDate: draftLastPeriodDate, cycleLength: draftCycleLength, bleedingDuration: draftBleedingDuration })
-                          }
-                          
-                          setIsSaved(true);
-                          
-                          // Animate the button smoothly with correct variables
-                          gsap.timeline()
-                            .to(saveBtnRef.current, { scale: 0.95, duration: 0.1, ease: 'power2.inOut' })
-                            .to(saveBtnRef.current, { scale: 1, background: 'var(--accent-hover)', color: '#ffffff', boxShadow: '0 0 20px var(--accent-soft)', duration: 0.3, ease: 'back.out(1.5)' })
-                            .to(saveBtnRef.current, { background: 'var(--accent-primary)', boxShadow: 'none', duration: 0.4, delay: 1.2, ease: 'power2.inOut', clearProps: 'transform,background,boxShadow,color', onComplete: () => setIsSaved(false) });
-                        }}
-                        className="btn btn-primary" 
+                        type="button" 
+                        className={`btn ${isSaved ? 'btn-success' : 'btn-primary'}`} 
+                        onClick={handleSaveDrafts}
                         style={{ 
                           width: '100%', 
-                          padding: '0.85rem', 
                           display: 'flex', 
                           justifyContent: 'center', 
                           alignItems: 'center', 
@@ -838,7 +710,7 @@ function App({ onGoHome }: AppProps = {}) {
               </div>
             </div>
 
-            <div className={`premium-glass advisory-card advisory-${userProfile?.appMode === 'pregnancy' ? 'pregnancy' : draftGoal}`} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', justifyContent: 'space-between', height: '100%' }}>
+            <div className={`premium-glass advisory-card advisory-${draftGoal}`} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', justifyContent: 'space-between', height: '100%' }}>
               <div>
                 <div className="advisory-icon-wrapper">
                   {advisory.icon}
@@ -881,8 +753,8 @@ function App({ onGoHome }: AppProps = {}) {
                   <div className={`glass-card panel ${(activeTab === 'reference' && isArticleOpen) ? 'article-mode' : ''}`}>
                     <div className="panel-header" style={{ alignItems: 'center', display: (activeTab === 'overview' || activeTab === 'reference') ? 'none' : 'flex' }}>
                       <div>
-                        <h2 className="panel-title">{getTabCopy(activeTab, userProfile?.appMode).title}</h2>
-                        <p className="metric-helper" style={{ maxWidth: '42rem' }}>{getTabCopy(activeTab, userProfile?.appMode).subtitle}</p>
+                        <h2 className="panel-title">{getTabCopy(activeTab).title}</h2>
+                        <p className="metric-helper" style={{ maxWidth: '42rem' }}>{getTabCopy(activeTab).subtitle}</p>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                         {['calendar', 'safety', 'reports'].includes(activeTab) && (
@@ -892,7 +764,6 @@ function App({ onGoHome }: AppProps = {}) {
                             <span className="mobile-only">Online</span>
                           </div>
                         )}
-
                       </div>
                     </div>
 
@@ -922,67 +793,46 @@ function App({ onGoHome }: AppProps = {}) {
                       >
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
-                          <CalendarGrid days={calendarDays} selectedDay={activeDay} onSelectDay={handleSelectDay} userProfile={userProfile} draftLastPeriodDate={draftLastPeriodDate} />
+                          <CalendarGrid days={calendarDays} selectedDay={activeDay} onSelectDay={handleSelectDay} />
                           {activeDay && (
                             <section className="phase-summary">
                               <div className="panel-header">
                                 <div>
-                                  <p className="panel-label">{userProfile?.appMode === 'pregnancy' ? 'Pregnancy Timeline' : 'Chronology terminal'}</p>
-                                  {userProfile?.appMode === 'pregnancy' ? (
-                                    <h3 className="panel-title" style={{ fontSize: '1.5rem' }}>Week {Math.floor(diffUtcDays(activeDay.dateIso, draftLastPeriodDate || userProfile.lastPeriodDate) / 7)}</h3>
-                                  ) : (
-                                    <h3 className="panel-title" style={{ fontSize: '1.5rem' }}>Day {activeDay.cycleDay}: {activeDay.phaseLabel}</h3>
-                                  )}
+                                  <p className="panel-label">Chronology terminal</p>
+                                  <h3 className="panel-title" style={{ fontSize: '1.5rem' }}>Day {activeDay.cycleDay}: {activeDay.phaseLabel}</h3>
                                   <p className="metric-helper">{formatUtcDateLabel(activeDay.dateIso)}</p>
                                 </div>
                                 <div className="badge">
-                                  {userProfile?.appMode === 'pregnancy' 
-                                    ? `Trimester ${Math.floor(diffUtcDays(activeDay.dateIso, draftLastPeriodDate || userProfile.lastPeriodDate) / 7) >= 28 ? 3 : Math.floor(diffUtcDays(activeDay.dateIso, draftLastPeriodDate || userProfile.lastPeriodDate) / 7) >= 13 ? 2 : 1}` 
-                                    : (activeDay.isPeak ? 'Peak ovulation' : activeDay.isFertile ? 'Fertile' : 'Phase stable')}
+                                  {activeDay.isPeak ? 'Peak ovulation' : activeDay.isFertile ? 'Fertile' : 'Phase stable'}
                                 </div>
                               </div>
                               
                               <div className="metrics-grid" style={{ marginTop: '1.5rem' }}>
-                                {userProfile?.appMode === 'pregnancy' ? (() => {
-                                  const pMetrics = buildPregnancyMetrics(draftLastPeriodDate || userProfile.lastPeriodDate, activeDay.dateIso)
-                                  return (
-                                    <>
-                                      <InfoTile label="Clinical milestone" value={pregnancyLogic(pMetrics.gestationalWeeks)} />
-                                      <InfoTile label="Gestational age" value={`${pMetrics.gestationalWeeks} weeks, ${pMetrics.gestationalDays % 7} days`} />
-                                      <InfoTile label="Pregnancy progress" value={`Trimester ${pMetrics.trimester}`} />
-                                      <InfoTile label="Date anchor" value={formatUtcDateLabel(activeDay.dateIso)} />
-                                    </>
-                                  )
-                                })() : (
-                                  <>
-                                    <InfoTile label="Cycle logic" value={phaseLogic(activeDay)} />
-                                    {draftGoal === 'conceive' && (
-                                      <InfoTile 
-                                        label="Conception Probability" 
-                                        value={activeDay.isPeak ? 'Peak (Egg release expected within 12-24h)' : activeDay.isFertile ? 'High (Sperm survivability overlaps with incoming ovulation)' : 'Low (Outside fertile window)'} 
-                                      />
-                                    )}
-                                    {draftGoal === 'avoid' && (
-                                      <InfoTile 
-                                        label="Contraceptive Requirement" 
-                                        value={activeDay.isPeak ? 'CRITICAL: Peak risk day. Strict abstinence or dual barriers required.' : activeDay.isFertile ? 'HIGH RISK: Sperm can survive up to 5 days. Abstinence or barriers required.' : 'Standard precautions (Outside primary fertile window)'} 
-                                      />
-                                    )}
-                                    <InfoTile label="Phase status" value={activeDay.isBleeding ? 'Menstrual onset' : activeDay.isFertile ? 'Fertile window' : 'Outside fertile window'} />
-                                    <InfoTile label="Date anchor" value={formatUtcDateLabel(activeDay.dateIso)} />
-                                  </>
+                                <InfoTile label="Cycle logic" value={phaseLogic(activeDay)} />
+                                {draftGoal === 'conceive' && (
+                                  <InfoTile 
+                                    label="Conception Probability" 
+                                    value={activeDay.isPeak ? 'Peak (Egg release expected within 12-24h)' : activeDay.isFertile ? 'High (Sperm survivability overlaps with incoming ovulation)' : 'Low (Outside fertile window)'} 
+                                  />
                                 )}
+                                {draftGoal === 'avoid' && (
+                                  <InfoTile 
+                                    label="Contraceptive Requirement" 
+                                    value={activeDay.isPeak ? 'CRITICAL: Peak risk day. Strict abstinence or dual barriers required.' : activeDay.isFertile ? 'HIGH RISK: Sperm can survive up to 5 days. Abstinence or barriers required.' : 'Standard precautions (Outside primary fertile window)'} 
+                                  />
+                                )}
+                                <InfoTile label="Phase status" value={activeDay.isBleeding ? 'Menstrual onset' : activeDay.isFertile ? 'Fertile window' : 'Outside fertile window'} />
+                                <InfoTile label="Date anchor" value={formatUtcDateLabel(activeDay.dateIso)} />
                               </div>
 
-                                <DailyLogEditor 
-                                  dateIso={activeDay.dateIso} 
-                                  existingLog={activeLogs[activeDay.dateIso] || null} 
-                                  onSave={handleSaveLog} 
-                                  onDelete={handleDeleteDailyLog}
-                                  isGuest={authMode === 'guest'}
-                                  onClose={handleCloseLog}
-                                  userProfile={userProfile}
-                                />
+                              <DailyLogEditor 
+                                dateIso={activeDay.dateIso} 
+                                existingLog={activeLogs[activeDay.dateIso] || null} 
+                                onSave={handleSaveLog} 
+                                onDelete={handleDeleteDailyLog}
+                                isGuest={authMode === 'guest'}
+                                onClose={handleCloseLog}
+                              />
                             </section>
                           )}
                         </div>
@@ -1027,7 +877,6 @@ function App({ onGoHome }: AppProps = {}) {
                       >
                         <div style={{ width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
 
-
                           {activeTab === 'reports' && (
                             <ReportExport 
                               metrics={metrics} 
@@ -1071,7 +920,7 @@ function App({ onGoHome }: AppProps = {}) {
                           onArticleChange={setIsArticleOpen} 
                           userProfile={userProfile}
                           metrics={metrics}
-                          qualityScore={80} // Mock score since clinical intelligence is removed
+                          qualityScore={80}
                         />
                       </div>
 
@@ -1098,20 +947,13 @@ function App({ onGoHome }: AppProps = {}) {
               key={tab}
               type="button"
               onClick={() => handleTabChange(tab)}
-              onPointerDown={(e) => handleTabPointerDown(tab, e)}
-              onPointerUp={handleTabPointerUp}
-              onPointerLeave={handleTabPointerUp}
               className={`mobile-nav-item ${isActive ? 'active' : ''}`}
-              style={{ WebkitTapHighlightColor: 'transparent' }}
               aria-label={getMobileNavTitle(tab)}
               aria-current={isActive ? 'page' : undefined}
             >
-              <div className={`icon-wrapper ${isActive ? 'active' : ''}`}>
+              <div className="icon-wrapper">
                 {getMobileNavIcon(tab)}
               </div>
-              <span className={`mobile-nav-label ${isActive ? 'active' : ''}`}>
-                {getMobileNavTitle(tab)}
-              </span>
             </button>
           );
         })}
@@ -1179,52 +1021,6 @@ function SliderField({ label, helper, value, min, max, onChange }: { label: stri
   )
 }
 
-function AppModeSwitcher({ mode, themeMode, onChange }: { mode: 'cycle' | 'pregnancy' | 'postpartum'; themeMode: ThemeMode; onChange: (mode: 'cycle' | 'pregnancy' | 'postpartum') => void }) {
-  const [transitionState, setTransitionState] = useState<{
-    isActive: boolean;
-    targetAppMode: 'cycle' | 'pregnancy' | 'postpartum';
-  }>({ isActive: false, targetAppMode: mode });
-
-  const handleModeChange = (targetMode: 'cycle' | 'pregnancy' | 'postpartum') => {
-    if (mode === targetMode || transitionState.isActive) return;
-    setTransitionState({
-      isActive: true,
-      targetAppMode: targetMode
-    });
-  };
-
-  const toggleMode = () => {
-    handleModeChange(mode === 'cycle' ? 'pregnancy' : 'cycle');
-  }
-
-  return (
-    <>
-      {transitionState.isActive && (
-        <GooeyBloodTransition
-          isActive={transitionState.isActive}
-          targetTheme={themeMode}
-          targetAppMode={transitionState.targetAppMode}
-          onSwitch={() => onChange(transitionState.targetAppMode)}
-          onComplete={() => setTransitionState(prev => ({ ...prev, isActive: false }))}
-        />
-      )}
-      <div className="theme-switcher">
-        <button className={`theme-btn desktop-only ${mode === 'cycle' ? 'active' : ''}`} onClick={() => handleModeChange('cycle')} title="Cycle Tracking">
-        <Activity className="w-4 h-4" />
-        <span className="theme-btn-text hide-on-mobile">Cycle</span>
-      </button>
-      <button className={`theme-btn desktop-only ${mode === 'pregnancy' ? 'active' : ''}`} onClick={() => handleModeChange('pregnancy')} title="Pregnancy Tracking">
-        <Baby className="w-4 h-4" />
-        <span className="theme-btn-text hide-on-mobile">Pregnancy</span>
-      </button>
-      <button type="button" onClick={toggleMode} className="theme-btn mobile-only active" title={`Mode: ${mode === 'cycle' ? 'Cycle' : 'Pregnancy'}`}>
-        {mode === 'cycle' ? <Activity className="w-4 h-4" /> : <Baby className="w-4 h-4" />}
-      </button>
-    </div>
-    </>
-  )
-}
-
 function phaseLogic(day: CycleDayInfo): string {
   if (day.isBleeding) return 'Endometrial shedding is actively occurring due to a sharp drop in progesterone and estrogen levels. Uterine contractions may cause cramping as the basal layer prepares for the next cycle.'
   if (day.isPeak) return 'Luteinizing Hormone (LH) has peaked, triggering the rupture of the mature ovarian follicle. The egg is released and remains viable for roughly 12–24 hours. Peak conception probability occurs now.'
@@ -1232,14 +1028,6 @@ function phaseLogic(day: CycleDayInfo): string {
   return day.phase === 'follicular' 
     ? 'Follicle-Stimulating Hormone (FSH) is actively recruiting ovarian follicles. Estrogen levels begin a steady climb, driving the proliferation and thickening of the uterine endometrial lining in preparation for implantation.' 
     : 'The corpus luteum is secreting high levels of progesterone, stabilizing the endometrium and suppressing further ovulation. Basal body temperature remains elevated, and the post-ovulatory stabilization window is engaged.'
-}
-
-function pregnancyLogic(weeks: number): string {
-  if (weeks < 4) return 'The zygote is undergoing rapid cellular division and migrating toward the uterus. Implantation into the vascularized endometrium occurs late in this window, triggering initial hCG production.'
-  if (weeks >= 4 && weeks < 13) return 'Organogenesis is active. Foundational structures of the cardiovascular and nervous systems develop. Surging hCG and progesterone maintain the uterine lining and often cause early systemic symptoms like fatigue.'
-  if (weeks >= 13 && weeks < 28) return 'The fetal period is characterized by rapid physical growth. The placenta fully assumes endocrine functions, stabilizing maternal hormones. Fetal movement (quickening) becomes detectable.'
-  if (weeks >= 28 && weeks <= 40) return 'Late-stage gestation focuses on rapid fetal weight gain, lung maturation (surfactant production), and CNS development. Maternal physiology begins shifting toward labor readiness.'
-  return 'The gestational timeline has exceeded typical 40-week parameters. Placental monitoring and fetal non-stress testing are standard clinical protocols to ensure continued fetal well-being.'
 }
 
 export default App

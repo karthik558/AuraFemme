@@ -9,7 +9,6 @@ import './index.css'
 
 function Root() {
   const themeMode = useAppStore(state => state.themeMode)
-  const userProfile = useAppStore(state => state.userProfile)
   const authMode = useAppStore(state => state.authMode)
   
   // If they are already authenticated or a guest, default to showing the app
@@ -22,10 +21,6 @@ function Root() {
     root.dataset.theme = resolvedTheme
     root.style.colorScheme = resolvedTheme
   }, [themeMode])
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-app-mode', userProfile?.appMode || 'cycle')
-  }, [userProfile?.appMode])
 
   // Detect client-side 404 situations (direct access to unknown paths in SPA)
   useEffect(() => {

@@ -23,7 +23,6 @@ import { useGSAP } from '@gsap/react';
 import { CinematicPreloader } from './CinematicPreloader';
 import { useAppStore } from '../store';
 import auraLogo from '../assets/icon-color.png';
-import pregnancyLogo from '../assets/icon-color-purple.png';
 import './LandingPage.css';
 
 interface LandingPageProps {
@@ -54,7 +53,6 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const themeMode = useAppStore(state => state.themeMode);
-  const userProfile = useAppStore(state => state.userProfile);
   const [activeTab, setActiveTab] = useState<'mission' | 'features' | 'guide'>('mission');
 
   useGSAP(() => {
@@ -64,27 +62,27 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
     // Initial App Load Animations matching App.tsx
     master.fromTo('.app-header', 
       { y: -20, opacity: 0 }, 
-      { y: 0, opacity: 1, duration: 0.8, clearProps: 'transform' }
+      { y: 0, opacity: 1, duration: 0.5, clearProps: 'all' }
     );
     master.fromTo('.app-nav',
       { y: -10, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.6, clearProps: 'transform' },
-      '-=0.6'
+      { y: 0, opacity: 1, duration: 0.4, clearProps: 'all' },
+      '-=0.4'
     );
     master.fromTo('.sidebar > .panel',
-      { x: -30, opacity: 0 },
-      { x: 0, opacity: 1, duration: 0.8, stagger: 0.15, clearProps: 'transform' },
-      '-=0.4'
+      { x: -20, opacity: 0 },
+      { x: 0, opacity: 1, duration: 0.5, stagger: 0.1, clearProps: 'all' },
+      '-=0.3'
     );
     master.fromTo('.main-content > .panel',
-      { y: 30, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.8, stagger: 0.15, clearProps: 'transform' },
-      '-=0.6'
+      { y: 20, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.5, stagger: 0.1, clearProps: 'all' },
+      '-=0.4'
     );
     master.fromTo('.metrics-grid > .metric-card',
-      { y: 20, opacity: 0, scale: 0.95 },
-      { y: 0, opacity: 1, scale: 1, duration: 0.6, stagger: 0.08, clearProps: 'all' },
-      '-=0.4'
+      { y: 15, opacity: 0, scale: 0.98 },
+      { y: 0, opacity: 1, scale: 1, duration: 0.4, stagger: 0.05, clearProps: 'all' },
+      '-=0.3'
     );
 
     // Hover effects for cards handled via CSS, but let's add a subtle float to 3D canvas wrapper
@@ -109,7 +107,6 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
     return (
       <CinematicPreloader
         onComplete={() => setReady(true)}
-        appMode={userProfile?.appMode || 'cycle'}
         themeMode={themeMode}
       />
     );
@@ -124,7 +121,7 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
         <header className="app-header">
           <div className="header-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row' }}>
             <div className="header-brand" style={{ cursor: 'default' }}>
-              <img src={userProfile?.appMode === 'pregnancy' ? pregnancyLogo : auraLogo} alt="Aura Femme Logo" className="brand-logo-img" />
+              <img src={auraLogo} alt="Aura Femme Logo" className="brand-logo-img" />
             </div>
 
             <div className="header-actions">
@@ -225,7 +222,7 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
               </div>
               <div className="panel-body">
                 <p className="metric-helper" style={{ lineHeight: 1.6 }}>
-                  AuraFemme is for women who demand total control over their health data. Those who want clinical-grade insights — fertile window predictions, luteal phase analysis, pregnancy tracking — without sacrificing digital privacy or paying subscription fees.
+                  AuraFemme is for women who demand total control over their health data. Those who want clinical-grade insights — fertile window predictions, luteal phase analysis, symptom tracking — without sacrificing digital privacy or paying subscription fees.
                 </p>
               </div>
             </div>
@@ -379,8 +376,8 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
               </div>
               <div className="panel-body lp-features-grid">
                 {[
-                  { icon: <CalendarDays size={18} />, title: 'Cycle & Pregnancy', desc: 'Switch seamlessly between cycle tracking and fetal development.' },
-                  { icon: <Brain size={18} />, title: 'Clinical Intelligence', desc: 'Algorithms adapt to your baseline, analyzing luteal phase lengths.' },
+                  { icon: <CalendarDays size={18} />, title: 'Cycle Intelligence', desc: 'Unified chronology mapping across all four hormonal phases.' },
+                  { icon: <Brain size={18} />, title: 'Clinical Precision', desc: 'Algorithms adapt to your baseline, analyzing luteal phase lengths.' },
                   { icon: <Activity size={18} />, title: 'Symptom Tracking', desc: 'Log daily symptoms, BBT, and cervical mucus instantly.' },
                   { icon: <FileText size={18} />, title: 'PDF Reports', desc: 'Generate clinical reports to share securely with your OBGYN.' },
                   { icon: <Download size={18} />, title: 'Data Export', desc: 'Export your profile to raw JSON. Never be locked in.' },

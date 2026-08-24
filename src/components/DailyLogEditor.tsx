@@ -15,10 +15,9 @@ interface DailyLogEditorProps {
 }
 
 const SYMPTOMS = ['Cramps', 'Headache', 'Bloating', 'Fatigue', 'Spotting', 'Tender Breasts', 'Acne', 'Nausea', 'Unprotected Intercourse', 'Protected Intercourse']
-const PREGNANCY_SYMPTOMS = ['Morning Sickness', 'Fatigue', 'Baby Kicks', 'Cravings', 'Heartburn', 'Backache', 'Frequent Urination', 'Prenatal Vitamins', 'Folic Acid']
 const MOODS = ['Calm', 'Happy', 'Energetic', 'Anxious', 'Sad', 'Irritable', 'Sensitive']
 
-export const DailyLogEditor = React.memo(function DailyLogEditor({ dateIso, existingLog, onSave, onDelete, onClose, isGuest, userProfile }: DailyLogEditorProps) {
+export const DailyLogEditor = React.memo(function DailyLogEditor({ dateIso, existingLog, onSave, onDelete, onClose, isGuest }: DailyLogEditorProps) {
   const [symptoms, setSymptoms] = useState<string[]>(existingLog?.symptoms || [])
   const [mood, setMood] = useState<string | null>(existingLog?.mood || null)
   const [notes, setNotes] = useState(existingLog?.notes || '')
@@ -58,9 +57,9 @@ export const DailyLogEditor = React.memo(function DailyLogEditor({ dateIso, exis
       </div>
 
       <div className="log-section">
-        <p className="log-label">{userProfile?.appMode === 'pregnancy' ? 'Pregnancy Tracking' : 'Physical Symptoms'}</p>
+        <p className="log-label">Physical Symptoms</p>
         <div className="chip-group">
-          {(userProfile?.appMode === 'pregnancy' ? PREGNANCY_SYMPTOMS : SYMPTOMS).map((sym) => (
+          {SYMPTOMS.map((sym) => (
             <button
               key={sym}
               type="button"

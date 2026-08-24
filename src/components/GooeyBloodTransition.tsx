@@ -9,7 +9,6 @@ import './GooeyBloodTransition.css';
 interface Props {
   isActive: boolean;
   targetTheme: ThemeMode;
-  targetAppMode: 'cycle' | 'pregnancy' | 'postpartum';
   onSwitch: () => void;
   onComplete: () => void;
 }
@@ -33,7 +32,7 @@ const dropletLayout = [
   { left: '83%', size: '0.95rem' },
 ];
 
-export function GooeyBloodTransition({ isActive, targetTheme, targetAppMode, onSwitch, onComplete }: Props) {
+export function GooeyBloodTransition({ isActive, targetTheme, onSwitch, onComplete }: Props) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const frontRef = useRef<HTMLDivElement>(null);
@@ -41,11 +40,9 @@ export function GooeyBloodTransition({ isActive, targetTheme, targetAppMode, onS
   const highlightRef = useRef<HTMLDivElement>(null);
   const switchedRef = useRef(false);
 
-  const liquidColor = targetAppMode === 'pregnancy' ? '#8b5cf6' : '#ef4a5d';
-  const liquidDark = targetAppMode === 'pregnancy'
-    ? (targetTheme === 'dark' ? '#21123f' : '#6d28d9')
-    : (targetTheme === 'dark' ? '#5f0f1b' : '#b91c2b');
-  const liquidLight = targetAppMode === 'pregnancy' ? '#c4b5fd' : '#ff8fa0';
+  const liquidColor = '#ef4a5d';
+  const liquidDark = targetTheme === 'dark' ? '#5f0f1b' : '#b91c2b';
+  const liquidLight = '#ff8fa0';
 
   useGSAP(() => {
     if (!isActive || !wrapperRef.current || !sheetRef.current || !frontRef.current || !surfaceRef.current) return;
@@ -158,7 +155,7 @@ export function GooeyBloodTransition({ isActive, targetTheme, targetAppMode, onS
     return () => {
       tl.kill();
     };
-  }, { dependencies: [isActive, targetTheme, targetAppMode], scope: wrapperRef });
+  }, { dependencies: [isActive, targetTheme], scope: wrapperRef });
 
   if (!isActive) return null;
 

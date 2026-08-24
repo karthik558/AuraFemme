@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, User, HeartHandshake, Calendar, Activity, Droplet, CheckCircle, Baby, Upload, X } from 'lucide-react'
+import { ArrowRight, User, HeartHandshake, Calendar, Activity, Droplet, CheckCircle, Upload, X } from 'lucide-react'
 import { useRef } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
@@ -15,7 +15,6 @@ interface OnboardingModalProps {
   onImportProfile: (parsedData: any) => void
   onCancel?: () => void
   themeMode: ThemeMode
-  appMode?: 'cycle' | 'pregnancy' | 'postpartum'
 }
 
 export function OnboardingModal({ onComplete, onGuest, onImportProfile, onCancel, themeMode }: OnboardingModalProps) {
@@ -25,16 +24,12 @@ export function OnboardingModal({ onComplete, onGuest, onImportProfile, onCancel
   const fileInputRef = useRef<HTMLInputElement>(null)
   
   // Profile State
-  const [localAppMode, setLocalAppMode] = useState<'cycle' | 'pregnancy'>('cycle')
-  
-  // Profile State
   const [managementType, setManagementType] = useState<'self' | 'other' | null>(null)
   const [name, setName] = useState('')
   const [lastPeriodDate, setLastPeriodDate] = useState(() => addUtcDays(utcTodayIso(), -12))
   const [cycleLength, setCycleLength] = useState(28)
   const [bleedingDuration, setBleedingDuration] = useState(5)
 
-  const isPregnancy = localAppMode === 'pregnancy'
   const isDark = themeMode === 'dark'
 
   const handleNext = () => {
@@ -46,8 +41,7 @@ export function OnboardingModal({ onComplete, onGuest, onImportProfile, onCancel
         managementType: managementType as 'self' | 'other',
         lastPeriodDate,
         cycleLength,
-        bleedingDuration,
-        appMode: localAppMode
+        bleedingDuration
       })
     }
   }
@@ -58,8 +52,8 @@ export function OnboardingModal({ onComplete, onGuest, onImportProfile, onCancel
     }
   }
 
-  // Generate last 45 days for horizontal picker (or longer for pregnancy LMP)
-  const daysToGenerate = isPregnancy ? 90 : 45
+  // Generate last 45 days for horizontal picker
+  const daysToGenerate = 45
   const recentDays = Array.from({ length: daysToGenerate }, (_, i) => {
     const d = new Date()
     d.setUTCDate(d.getUTCDate() - i)
@@ -96,7 +90,7 @@ export function OnboardingModal({ onComplete, onGuest, onImportProfile, onCancel
   }, [step]);
 
   return (
-    <div className={`onboarding-overlay ${isDark ? 'dark-theme-mode' : 'light-theme-mode'} ${isPregnancy ? 'pregnancy-theme-mode' : ''}`}>
+    <div className={`onboarding-overlay ${isDark ? 'dark-theme-mode' : 'light-theme-mode'}`}>
         {step === 1 && (
           <div 
             ref={modalRef}
@@ -112,36 +106,12 @@ export function OnboardingModal({ onComplete, onGuest, onImportProfile, onCancel
               </button>
             )}
             <div className="onboarding-icon-wrap" style={{ background: 'transparent' }}>
-              <img src={logo} alt="Aura Femme Logo" style={{ width: '48px', height: '48px', filter: isPregnancy && !isDark ? 'hue-rotate(240deg)' : 'none' }} />
+              <img src={logo} alt="Aura Femme Logo" style={{ width: '48px', height: '48px' }} />
             </div>
             <h1 className="heading-primary onboarding-title">Welcome to Aura Femme</h1>
             <p className="onboarding-desc">
-              {isPregnancy 
-                ? "Your private, 100% offline pregnancy tracking companion. To get started, tell us how you'll be using the app."
-                : "Your private, 100% offline cycle intelligence companion. To get started, tell us how you'll be using the app."}
+              Your private, 100% offline cycle intelligence companion. To get started, tell us how you'll be using the app.
             </p>
-
-            <div className="role-selection" style={{ marginBottom: '1.5rem' }}>
-              <button 
-                className={`role-card ${localAppMode === 'cycle' ? 'active' : ''}`}
-                onClick={() => setLocalAppMode('cycle')}
-                style={{ padding: '1rem' }}
-              >
-                {localAppMode === 'cycle' && <CheckCircle size={18} style={{ position: 'absolute', top: '0.75rem', right: '0.75rem', color: 'var(--accent-primary)' }} />}
-                <Activity className="role-icon" style={{ marginBottom: '0.5rem', width: '24px', height: '24px' }} />
-                <h4 style={{ fontSize: '1rem' }}>Cycle Tracking</h4>
-              </button>
-              
-              <button 
-                className={`role-card ${localAppMode === 'pregnancy' ? 'active' : ''}`}
-                onClick={() => setLocalAppMode('pregnancy')}
-                style={{ padding: '1rem' }}
-              >
-                {localAppMode === 'pregnancy' && <CheckCircle size={18} style={{ position: 'absolute', top: '0.75rem', right: '0.75rem', color: 'var(--accent-primary)' }} />}
-                <Baby className="role-icon" style={{ marginBottom: '0.5rem', width: '24px', height: '24px' }} />
-                <h4 style={{ fontSize: '1rem' }}>Pregnancy Mode</h4>
-              </button>
-            </div>
             
             <div className="role-selection">
               <button 
@@ -151,7 +121,7 @@ export function OnboardingModal({ onComplete, onGuest, onImportProfile, onCancel
                 {managementType === 'self' && <CheckCircle size={18} style={{ position: 'absolute', top: '1rem', right: '1rem', color: 'var(--accent-primary)' }} />}
                 <User className="role-icon" />
                 <h4>For Myself</h4>
-                <p>I am tracking my own {isPregnancy ? 'pregnancy' : 'cycle'}.</p>
+                <p>I am tracking my own cycle.</p>
               </button>
               
               <button 
@@ -239,20 +209,20 @@ export function OnboardingModal({ onComplete, onGuest, onImportProfile, onCancel
             className="glass-card onboarding-modal step-3"
           >
             <div className="onboarding-icon-wrap">
-              {isPregnancy ? <Baby className="onboarding-icon" /> : <Activity className="onboarding-icon" />}
+              <Activity className="onboarding-icon" />
             </div>
             <h1 className="heading-primary onboarding-title">
-              {isPregnancy ? "Pregnancy Baseline" : "Baseline Biometrics"}
+              Baseline Biometrics
             </h1>
             <p className="onboarding-desc">
-              {isPregnancy ? "Let's set your gestational timeline." : "Let's calibrate the cycle intelligence algorithms."}
+              Let's calibrate the cycle intelligence algorithms.
             </p>
 
             <div className="biometric-inputs">
               <div className="bio-field">
                 <div className="bio-label-wrap">
                   <Calendar size={18} className="bio-icon text-muted" />
-                  <label>{isPregnancy ? "Last Menstrual Period (LMP)" : "Last Period Start Date"}</label>
+                  <label>Last Period Start Date</label>
                   <span className="bio-value" style={{ background: 'transparent' }}>
                     {new Date(lastPeriodDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}
                   </span>
@@ -277,57 +247,53 @@ export function OnboardingModal({ onComplete, onGuest, onImportProfile, onCancel
                 </div>
               </div>
 
-              {!isPregnancy && (
-                <>
-                  <div className="bio-field">
-                    <div className="bio-label-wrap">
-                      <Activity size={18} className="bio-icon text-muted" />
-                      <label>Average Cycle Length <span className="bio-value">{cycleLength} days</span></label>
-                    </div>
-                    <div className="slider-track-wrapper">
-                      <div className="slider-track-bg">
-                        <div className="slider-track-fill" style={{ width: `${((cycleLength - 21) / (35 - 21)) * 100}%` }} />
-                      </div>
-                      <input 
-                        type="range" 
-                        className="slider-input"
-                        min="21" 
-                        max="35" 
-                        value={cycleLength}
-                        onChange={e => setCycleLength(Number(e.target.value))}
-                      />
-                    </div>
-                    <div className="slider-range-labels">
-                      <span>21 days</span>
-                      <span>35</span>
-                    </div>
+              <div className="bio-field">
+                <div className="bio-label-wrap">
+                  <Activity size={18} className="bio-icon text-muted" />
+                  <label>Average Cycle Length <span className="bio-value">{cycleLength} days</span></label>
+                </div>
+                <div className="slider-track-wrapper">
+                  <div className="slider-track-bg">
+                    <div className="slider-track-fill" style={{ width: `${((cycleLength - 21) / (35 - 21)) * 100}%` }} />
                   </div>
+                  <input 
+                    type="range" 
+                    className="slider-input"
+                    min="21" 
+                    max="35" 
+                    value={cycleLength}
+                    onChange={e => setCycleLength(Number(e.target.value))}
+                  />
+                </div>
+                <div className="slider-range-labels">
+                  <span>21 days</span>
+                  <span>35</span>
+                </div>
+              </div>
 
-                  <div className="bio-field">
-                    <div className="bio-label-wrap">
-                      <Droplet size={18} className="bio-icon text-muted" style={{ color: 'var(--tone-danger)' }} />
-                      <label>Average Bleeding Duration <span className="bio-value">{bleedingDuration} days</span></label>
-                    </div>
-                    <div className="slider-track-wrapper">
-                      <div className="slider-track-bg">
-                        <div className="slider-track-fill" style={{ width: `${((bleedingDuration - 2) / (10 - 2)) * 100}%` }} />
-                      </div>
-                      <input 
-                        type="range" 
-                        className="slider-input"
-                        min="2" 
-                        max="10" 
-                        value={bleedingDuration}
-                        onChange={e => setBleedingDuration(Number(e.target.value))}
-                      />
-                    </div>
-                    <div className="slider-range-labels">
-                      <span>2 days</span>
-                      <span>10</span>
-                    </div>
+              <div className="bio-field">
+                <div className="bio-label-wrap">
+                  <Droplet size={18} className="bio-icon text-muted" style={{ color: 'var(--tone-danger)' }} />
+                  <label>Average Bleeding Duration <span className="bio-value">{bleedingDuration} days</span></label>
+                </div>
+                <div className="slider-track-wrapper">
+                  <div className="slider-track-bg">
+                    <div className="slider-track-fill" style={{ width: `${((bleedingDuration - 2) / (10 - 2)) * 100}%` }} />
                   </div>
-                </>
-              )}
+                  <input 
+                    type="range" 
+                    className="slider-input"
+                    min="2" 
+                    max="10" 
+                    value={bleedingDuration}
+                    onChange={e => setBleedingDuration(Number(e.target.value))}
+                  />
+                </div>
+                <div className="slider-range-labels">
+                  <span>2 days</span>
+                  <span>10</span>
+                </div>
+              </div>
             </div>
 
             <div className="onboarding-actions split" style={{ marginTop: '2rem', width: '100%' }}>

@@ -81,7 +81,6 @@ export interface UserProfile {
   lastPeriodDate: string
   cycleLength: number
   bleedingDuration: number
-  appMode?: 'cycle' | 'pregnancy' | 'postpartum'
 }
 
 export interface SavedAccount {
@@ -97,12 +96,3 @@ export interface SavedAccount {
   pastPeriodDates: string[]
 }
 
-export interface PregnancyMetrics {
-  lmpIso: string
-  todayIso: string
-  gestationalDays: number
-  gestationalWeeks: number
-  remainingDays: number
-  trimester: 1 | 2 | 3
-  estimatedDueDate: string
-}

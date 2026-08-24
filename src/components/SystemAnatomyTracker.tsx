@@ -1,13 +1,11 @@
 import { useRef, useMemo, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { Brain, Heart, Shield, Flame, Droplets, Activity, Baby, Target, ChevronDown, ChevronUp } from 'lucide-react';
-import type { CycleMetrics, UserProfile } from '../types';
+import { Brain, Heart, Shield, Flame, Droplets, Activity, Target, ChevronDown, ChevronUp } from 'lucide-react';
+import type { CycleMetrics } from '../types';
 
 interface SystemAnatomyTrackerProps {
   metrics: CycleMetrics;
-  userProfile: UserProfile | null;
-  gestationalWeeks?: number;
   overridePhase?: string;
 }
 
@@ -21,115 +19,69 @@ interface BodySystem {
   color: string;
 }
 
-export default function SystemAnatomyTracker({ metrics, userProfile, gestationalWeeks, overridePhase }: SystemAnatomyTrackerProps) {
-
+export default function SystemAnatomyTracker({ metrics, overridePhase }: SystemAnatomyTrackerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const isPregnancyMode = userProfile?.appMode === 'pregnancy';
   const phase = overridePhase || metrics.currentPhase;
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  // Determine bodily effects based on phase or pregnancy
   const systems = useMemo<BodySystem[]>(() => {
-    if (isPregnancyMode) {
-      const w = gestationalWeeks || 0;
-      return [
-        {
-          id: 'brain',
-          icon: <Brain />,
-          name: 'Neurological',
-          status: w < 14 ? 'Foggy / Dreams' : 'Nesting Insticts',
-          description: w < 14 ? 'High hCG and progesterone can cause fatigue and vivid dreams.' : 'Surging oxytocin prepares the brain for bonding.',
-          intensity: 80,
-          color: '#ec4899' // Pink (Brain)
-        },
-        {
-          id: 'cardio',
-          icon: <Heart />,
-          name: 'Cardiovascular',
-          status: 'High Output',
-          description: 'Blood volume increases by up to 50% to support fetal growth. Resting heart rate is elevated.',
-          intensity: 95,
-          color: '#ef4444' // Red (Heart)
-        },
-        {
-          id: 'metabolism',
-          icon: <Flame />,
-          name: 'Metabolic',
-          status: 'Accelerated',
-          description: 'Basal metabolic rate is highly elevated. The body is rapidly burning energy to support the placenta.',
-          intensity: 85,
-          color: '#f97316' // Orange (Fire/Metabolism)
-        },
-        {
-          id: 'reproductive',
-          icon: <Baby />,
-          name: 'Uterine',
-          status: 'Expanding',
-          description: 'Round ligaments are stretching. The uterus is rapidly increasing in size and vascularity.',
-          intensity: 100,
-          color: '#e11d48' // Deep Red (Reproductive)
-        }
-      ];
-    }
-
-    // Cycle Mode
     switch (phase) {
       case 'menstruation':
         return [
           {
             id: 'brain',
-            icon: <Brain />,
+            icon: <Brain size={18} />,
             name: 'Neurological',
             status: 'Resetting',
-            description: 'Estrogen and progesterone are at baseline. You may experience brain fog or fatigue as hormones hit their lowest point.',
-          intensity: 30,
-            color: '#ec4899' // Pink
+            description: 'Baseline estrogen and progesterone. Restorative sleep and mild activity are optimal.',
+            intensity: 35,
+            color: '#ec4899'
           },
           {
             id: 'skin',
-            icon: <Shield />,
-            name: 'Integumentary (Skin)',
-            status: 'Sensitive',
-            description: 'Low estrogen means low collagen production and dry skin. Sensitivity to pain is higher.',
-            intensity: 40,
-            color: '#fb923c' // Peach
+            icon: <Shield size={18} />,
+            name: 'Integumentary',
+            status: 'Delicate',
+            description: 'Reduced sebum production; hydration and gentle skin barriers are recommended.',
+            intensity: 45,
+            color: '#fb923c'
           },
           {
             id: 'reproductive',
-            icon: <Droplets />,
+            icon: <Droplets size={18} />,
             name: 'Reproductive',
-            status: 'Active Shedding',
-            description: 'Prostaglandins trigger uterine contractions to shed the lining, which can cause cramping and localized inflammation.',
+            status: 'Shedding',
+            description: 'Prostaglandin release triggers uterine lining clearance and baseline reset.',
             intensity: 90,
-            color: '#e11d48' // Deep Red
+            color: '#e11d48'
           }
         ];
       case 'follicular':
         return [
           {
             id: 'brain',
-            icon: <Brain />,
+            icon: <Brain size={18} />,
             name: 'Neurological',
-            status: 'Optimized',
-            description: 'Rising estrogen boosts serotonin and dopamine production. Expect sharp focus, mental clarity, and improved mood.',
+            status: 'High Clarity',
+            description: 'Rising estrogen enhances dopamine receptor sensitivity, boosting focus and motivation.',
             intensity: 85,
             color: '#ec4899'
           },
           {
             id: 'skin',
-            icon: <Shield />,
-            name: 'Integumentary (Skin)',
-            status: 'Glowing',
-            description: 'Estrogen stimulates hyaluronic acid and collagen. Skin hydration peaks, giving a natural healthy glow.',
-            intensity: 90,
+            icon: <Shield size={18} />,
+            name: 'Integumentary',
+            status: 'Hydrated',
+            description: 'Estrogen boosts natural hyaluronic acid and collagen synthesis for a healthy glow.',
+            intensity: 85,
             color: '#fb923c'
           },
           {
             id: 'metabolism',
-            icon: <Activity />,
+            icon: <Activity size={18} />,
             name: 'Musculoskeletal',
-            status: 'High Stamina',
-            description: 'Increased pain tolerance and faster muscle recovery. Excellent time for high-intensity physical activity.',
+            status: 'High Endurance',
+            description: 'Enhanced insulin sensitivity and faster recovery; prime window for strength conditioning.',
             intensity: 80,
             color: '#f97316'
           }
@@ -138,28 +90,28 @@ export default function SystemAnatomyTracker({ metrics, userProfile, gestational
         return [
           {
             id: 'brain',
-            icon: <Brain />,
+            icon: <Brain size={18} />,
             name: 'Neurological',
-            status: 'Peak Confidence',
-            description: 'Testosterone and estrogen hit their absolute peaks, driving libido, social energy, and assertiveness.',
+            status: 'Peak Vitality',
+            description: 'Estrogen and LH peak simultaneously, promoting confidence, verbal fluency, and high energy.',
             intensity: 100,
             color: '#ec4899'
           },
           {
             id: 'reproductive',
-            icon: <Target />,
+            icon: <Target size={18} />,
             name: 'Reproductive',
-            status: 'Follicle Rupture',
-            description: 'LH surge triggers the release of the egg. You may feel a slight pinch (mittelschmerz) on one side of your pelvis.',
+            status: 'Egg Release',
+            description: 'Mature follicle rupture triggered by LH surge. Cervical mucus reaches maximum fertility.',
             intensity: 95,
             color: '#e11d48'
           },
           {
             id: 'cardio',
-            icon: <Heart />,
+            icon: <Heart size={18} />,
             name: 'Cardiovascular',
-            status: 'Elevated Temp',
-            description: 'Basal body temperature drops slightly, then spikes up to 0.5°F immediately following egg release.',
+            status: 'Elevated BBT',
+            description: 'Slight dip followed by sustained 0.4°F rise in basal body temperature.',
             intensity: 80,
             color: '#ef4444'
           }
@@ -169,133 +121,101 @@ export default function SystemAnatomyTracker({ metrics, userProfile, gestational
         return [
           {
             id: 'brain',
-            icon: <Brain />,
+            icon: <Brain size={18} />,
             name: 'Neurological',
-            status: 'Sedated / Fluctuating',
-            description: 'Progesterone acts as a mild sedative, promoting calm. Late in the phase, hormone drops can trigger PMS mood swings.',
-            intensity: 60,
+            status: 'Calming',
+            description: 'Progesterone stimulates GABA receptors, inducing a calming sedative effect.',
+            intensity: 65,
             color: '#ec4899'
           },
           {
             id: 'metabolism',
-            icon: <Flame />,
+            icon: <Flame size={18} />,
             name: 'Metabolic',
-            status: 'Hyperactive',
-            description: 'Your basal metabolic rate increases. The body burns up to 300 extra calories per day, increasing hunger and cravings.',
+            status: 'Increased Demand',
+            description: 'Resting energy expenditure increases by up to 200–300 kcal/day.',
             intensity: 90,
             color: '#f97316'
           },
           {
             id: 'skin',
-            icon: <Shield />,
-            name: 'Integumentary (Skin)',
-            status: 'Sebum Production',
-            description: 'Progesterone stimulates sebum (oil) production, which can trap bacteria and cause premenstrual breakouts.',
+            icon: <Shield size={18} />,
+            name: 'Integumentary',
+            status: 'Sebum Active',
+            description: 'Progesterone stimulates sebaceous activity; gentle clarifying routines help prevent congestion.',
             intensity: 75,
             color: '#fb923c'
           }
         ];
     }
-  }, [phase, isPregnancyMode, gestationalWeeks]);
+  }, [phase]);
 
   useGSAP(() => {
     if (!containerRef.current) return;
-    
-    // Scanner line animation
-    gsap.fromTo('.scanner-line', 
-      { scaleY: 0, opacity: 0 },
-      { scaleY: 1, opacity: 1, duration: 1.5, ease: 'power3.inOut' }
-    );
-
-    // Node sequential pop-in
     gsap.fromTo('.system-node',
-      { x: -30, opacity: 0, scale: 0.8 },
-      { x: 0, opacity: 1, scale: 1, duration: 0.8, stagger: 0.2, ease: 'back.out(1.5)', delay: 0.5 }
+      { opacity: 0, y: 8 },
+      { opacity: 1, y: 0, duration: 0.35, stagger: 0.08, ease: 'power2.out' }
     );
-
   }, { scope: containerRef, dependencies: [systems] });
 
   return (
-    <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', padding: '1rem 0', width: '100%' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
-        {systems.map((sys, index) => (
-          <div key={sys.id} className="system-node" style={{ display: 'flex', gap: '1rem', alignItems: 'stretch' }}>
-            
-            {/* Left Column: Icon and Timeline Line */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              {/* Icon Orb */}
-              <div style={{ position: 'relative', width: '2.5rem', height: '2.5rem', flexShrink: 0 }}>
+    <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', width: '100%', padding: '0.25rem 0' }}>
+      {systems.map((sys) => (
+        <div key={sys.id} className="system-node" style={{ width: '100%' }}>
+          <div 
+            onClick={() => setExpandedId(expandedId === sys.id ? null : sys.id)}
+            style={{ 
+              background: 'var(--bg-inset)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-lg)',
+              padding: '0.85rem 1rem',
+              cursor: 'pointer',
+              transition: 'all var(--transition-fast)'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <div style={{ 
-                  position: 'relative', width: '100%', height: '100%', borderRadius: '50%', 
-                  background: sys.color, 
+                  width: '2.25rem', height: '2.25rem', borderRadius: '50%', 
+                  background: `${sys.color}15`, color: sys.color,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  color: '#ffffff', zIndex: 1, boxShadow: `0 4px 12px ${sys.color}60`
+                  flexShrink: 0
                 }}>
                   {sys.icon}
                 </div>
-              </div>
-              
-              {/* Vertical Connecting Line (Stretches to fill gap between items) */}
-              {index < systems.length - 1 && (
-                <div 
-                  className="scanner-line"
-                  style={{ 
-                    flex: 1, width: '2px', background: sys.color, opacity: 0.3, 
-                    margin: '0.5rem 0', minHeight: '1.5rem', borderRadius: '1px',
-                    transformOrigin: 'top center'
-                  }} 
-                />
-              )}
-            </div>
-
-            {/* Right Column: Content Box */}
-            <div style={{ flex: 1, paddingBottom: index < systems.length - 1 ? '1.5rem' : '0', minWidth: 0 }}>
-              <div 
-                onClick={() => setExpandedId(expandedId === sys.id ? null : sys.id)}
-                style={{ 
-                  background: 'var(--bg-inset)', border: '1px solid var(--border-subtle)',
-                  borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 15px rgba(0,0,0,0.02)',
-                  cursor: 'pointer', transition: 'all 0.2s ease'
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: expandedId === sys.id ? '0.75rem' : '0' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.5rem' }}>
-                    <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--text-strong)' }}>{sys.name}</h4>
-                    <span style={{ 
-                      fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em',
-                      color: sys.color, background: `${sys.color}15`, padding: '0.3rem 0.6rem', borderRadius: '12px',
-                      whiteSpace: 'normal', display: 'inline-block', lineHeight: 1.2, wordBreak: 'break-word', textAlign: 'left'
-                    }}>
-                      {sys.status}
-                    </span>
-                  </div>
-                  <div style={{ color: 'var(--text-muted)' }}>
-                    {expandedId === sys.id ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-                  </div>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+                  <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-strong)' }}>{sys.name}</h4>
+                  <span style={{ 
+                    fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em',
+                    color: sys.color, marginTop: '0.1rem'
+                  }}>
+                    {sys.status}
+                  </span>
                 </div>
-                
-                {expandedId === sys.id && (
-                  <div className="system-details-content" style={{ animation: 'fadeIn 0.3s ease' }}>
-                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-                      {sys.description}
-                    </p>
-                    
-                    {/* Intensity meter */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1rem' }}>
-                      <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>System Intensity</span>
-                      <div style={{ flex: 1, height: '4px', background: 'var(--bg-panel)', borderRadius: '2px', overflow: 'hidden' }}>
-                        <div style={{ width: `${sys.intensity}%`, height: '100%', background: sys.color, borderRadius: '2px' }} />
-                      </div>
-                      <span style={{ fontSize: '0.65rem', color: sys.color, fontWeight: 700, minWidth: '24px', textAlign: 'right' }}>{sys.intensity}%</span>
-                    </div>
-                  </div>
-                )}
+              </div>
+              <div style={{ color: 'var(--text-muted)' }}>
+                {expandedId === sys.id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
               </div>
             </div>
-
+            
+            {expandedId === sys.id && (
+              <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-subtle)', animation: 'fadeIn 0.2s ease' }}>
+                <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
+                  {sys.description}
+                </p>
+                
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.75rem' }}>
+                  <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>Activity</span>
+                  <div style={{ flex: 1, height: '4px', background: 'var(--panel-bg)', borderRadius: '2px', overflow: 'hidden' }}>
+                    <div style={{ width: `${sys.intensity}%`, height: '100%', background: sys.color, borderRadius: '2px' }} />
+                  </div>
+                  <span style={{ fontSize: '0.6875rem', color: sys.color, fontWeight: 700, minWidth: '24px', textAlign: 'right' }}>{sys.intensity}%</span>
+                </div>
+              </div>
+            )}
           </div>
-        ))}
-      </div>
+        </div>
+      ))}
     </div>
   );
 }

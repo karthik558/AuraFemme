@@ -92,7 +92,6 @@ export function SettingsModal({ isOpen, onClose, onSignOut, onExportData, onImpo
         <GooeyBloodTransition
           isActive={transitionState.isActive}
           targetTheme={transitionState.targetTheme}
-          targetAppMode={userProfile?.appMode || 'cycle'}
           onSwitch={() => {
             setThemeMode(transitionState.targetTheme);
             if (overlayRef.current) overlayRef.current.style.opacity = '0';
@@ -254,10 +253,6 @@ export function SettingsModal({ isOpen, onClose, onSignOut, onExportData, onImpo
                 <div className="shortcut-row">
                   <span>Toggle Dark Mode</span>
                   <div className="shortcut-keys"><kbd>Shift</kbd> + <kbd>D</kbd></div>
-                </div>
-                <div className="shortcut-row">
-                  <span>Toggle Pregnancy Mode</span>
-                  <div className="shortcut-keys"><kbd>Shift</kbd> + <kbd>P</kbd></div>
                 </div>
                 <div className="shortcut-row">
                   <span>Close Modals</span>

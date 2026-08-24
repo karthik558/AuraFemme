@@ -4,7 +4,6 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { useAppStore } from '../store'
 import auraLogo from '../assets/icon-color.png'
-import pregnancyLogo from '../assets/icon-color-purple.png'
 import './NotFound.css'
 
 interface NotFoundProps {
@@ -15,16 +14,11 @@ export function NotFound({ onGoHome }: NotFoundProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const store = useAppStore()
   const themeMode = store.themeMode
-  const userProfile = store.userProfile
-  const appMode = userProfile?.appMode || 'cycle'
-
-  const isPregnancy = appMode === 'pregnancy'
-  const logo = isPregnancy ? pregnancyLogo : auraLogo
 
   useGSAP(() => {
     const tl = gsap.timeline({ defaults: { ease: 'power2.out' } })
     tl.fromTo('.nf-card', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6 })
-  }, { scope: containerRef, dependencies: [themeMode, appMode] })
+  }, { scope: containerRef, dependencies: [themeMode] })
 
   const handleGoHome = () => {
     if (window.history && window.location.pathname !== '/') {
@@ -43,7 +37,7 @@ export function NotFound({ onGoHome }: NotFoundProps) {
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '1rem', width: '100%' }}>
           <div className="glass-card nf-card" style={{ maxWidth: '520px', width: '100%', padding: '4rem 2rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
             
-            <img src={logo} alt="Aura Femme" style={{ width: '90px', height: 'auto', filter: 'drop-shadow(0 4px 12px rgba(197,34,51,0.2))' }} />
+            <img src={auraLogo} alt="Aura Femme" style={{ width: '90px', height: 'auto', filter: 'drop-shadow(0 4px 12px rgba(197,34,51,0.2))' }} />
 
             <h1 className="nf-number" style={{ fontSize: '6rem', fontWeight: 900, margin: 0, background: 'linear-gradient(135deg, var(--accent-primary), var(--text-strong))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', lineHeight: 0.9 }}>404</h1>
             

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ArrowLeft, Clock, Globe, ChevronDown } from 'lucide-react';
@@ -34,8 +34,8 @@ const TOPICS_MAP: Record<string, any[]> = {
   es: topicsEs,
   ar: topicsAr
 };
-import './KnowledgeBase.css';
 
+import './KnowledgeBase.css';
 import type { UserProfile, CycleMetrics } from '../types';
 
 type SupportedLanguage = 'en' | 'ml' | 'ta' | 'hi' | 'es' | 'ar';
@@ -49,92 +49,96 @@ export interface KnowledgeBaseProps {
 
 export function KnowledgeBase({ onArticleChange, userProfile, metrics, qualityScore }: KnowledgeBaseProps) {
   const [activeArticle, setActiveArticle] = useState<string | null>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const [lang, setLang] = useState<SupportedLanguage>('en');
 
-  const handleSetArticle = (id: string | null) => {
+  const handleSetArticle = useCallback((id: string | null) => {
     setActiveArticle(id);
     onArticleChange?.(!!id);
-  };
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [lang, setLang] = useState<SupportedLanguage>('en');
+  }, [onArticleChange]);
 
   const reportsData = REPORTS_MAP[lang] || REPORTS_MAP['en'];
 
-  const localizedTopics = KNOWLEDGE_TOPICS.map(baseTopic => {
-    if (lang === 'en' || !TOPICS_MAP[lang]) return baseTopic;
-    const localized = TOPICS_MAP[lang].find((t: any) => t.id === baseTopic.id);
-    return localized ? { ...baseTopic, title: localized.title, content: localized.content } : baseTopic;
-  });
+  const localizedTopics = useMemo(() => {
+    return KNOWLEDGE_TOPICS.map(baseTopic => {
+      if (lang === 'en' || !TOPICS_MAP[lang]) return baseTopic;
+      const localized = TOPICS_MAP[lang].find((t: any) => t.id === baseTopic.id);
+      return localized ? { ...baseTopic, title: localized.title, content: localized.content } : baseTopic;
+    });
+  }, [lang]);
 
-  const getRecommendedTopics = () => {
+  const recommendations = useMemo(() => {
     if (!userProfile || !metrics) return [];
 
     const scoredTopics = localizedTopics.map(topic => {
       let score = 0;
 
-      if (userProfile.appMode === 'pregnancy') {
-        if (['pregnancy', 'youre-pregnant-now-what'].includes(topic.id)) score += 5;
-        if (['childbirth-and-beyond', 'getting-ready-for-baby'].includes(topic.id)) score += 3;
-      }
-
-      if (userProfile.appMode !== 'pregnancy') {
-        if (metrics.goal === 'conceive' && ['ovulation-calculator', 'before-you-get-pregnant'].includes(topic.id)) score += 4;
-        if (metrics.goal === 'avoid' && ['ovulation-calculator'].includes(topic.id)) score += 2;
-      }
+      if (metrics.goal === 'conceive' && ['ovulation-calculator', 'before-you-get-pregnant'].includes(topic.id)) score += 4;
+      if (metrics.goal === 'avoid' && ['ovulation-calculator'].includes(topic.id)) score += 2;
 
       if (metrics.currentPhase === 'menstruation' && ['features-and-fact-sheets'].includes(topic.id)) score += 2;
-
       if (qualityScore !== undefined && qualityScore < 50 && ['features-and-fact-sheets'].includes(topic.id)) score += 3;
 
       return { ...topic, score };
     });
 
     return scoredTopics.filter(t => t.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
-  };
+  }, [userProfile, metrics, localizedTopics, qualityScore]);
 
-  const recommendations = getRecommendedTopics();
+  const activeTopicData = useMemo(() => {
+    return localizedTopics.find(t => t.id === activeArticle);
+  }, [localizedTopics, activeArticle]);
 
-  const activeTopicData = localizedTopics.find(t => t.id === activeArticle);
-  const rawMarkdown = reportsData.find((r: any) => r.id === activeArticle)?.markdown_content;
-  const markdownContent = rawMarkdown?.replace(/^#\s+.*?(?:\r?\n)+/, '');
+  const rawMarkdown = useMemo(() => {
+    return reportsData.find((r: any) => r.id === activeArticle)?.markdown_content;
+  }, [reportsData, activeArticle]);
+
+  const markdownContent = useMemo(() => {
+    return rawMarkdown?.replace(/^#\s+.*?(?:\r?\n)+/, '');
+  }, [rawMarkdown]);
 
   const topicRef = useRef<HTMLDivElement>(null);
+
   useGSAP(() => {
-    if (activeTopicData) {
+    if (activeTopicData && topicRef.current) {
       gsap.fromTo(topicRef.current,
-        { opacity: 0, y: 30 },
-        { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' }
       );
-      // Reset scroll on load
-      setScrollProgress(0);
       document.querySelector('.main-content')?.scrollTo({ top: 0 });
     }
   }, [activeTopicData]);
 
-  // Scroll Progress Tracking
+  // High-performance direct DOM scroll progress tracking (zero React state re-renders during scroll!)
   useEffect(() => {
     if (!activeTopicData) return;
 
-    const handleScroll = (e: Event) => {
-      const target = e.target as HTMLElement;
-      // We are looking for the main scrolling container
-      if (!target.scrollHeight || target.scrollHeight <= target.clientHeight) return;
-
-      const progress = target.scrollTop / (target.scrollHeight - target.clientHeight);
-      if (progress >= 0 && progress <= 1) {
-        setScrollProgress(progress * 100);
+    let ticking = false;
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const doc = document.documentElement;
+          const totalHeight = doc.scrollHeight - window.innerHeight;
+          if (totalHeight > 0 && progressBarRef.current) {
+            const progress = (window.scrollY / totalHeight) * 100;
+            progressBarRef.current.style.width = `${Math.min(100, Math.max(0, progress))}%`;
+          }
+          ticking = false;
+        });
+        ticking = true;
       }
     };
 
-    window.addEventListener('scroll', handleScroll, true);
-    return () => window.removeEventListener('scroll', handleScroll, true);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, [activeTopicData]);
 
-  const getReadingTime = (id: string) => {
+  const getReadingTime = useCallback((id: string) => {
     const md = reportsData.find((r: any) => r.id === id)?.markdown_content || '';
     const words = md.trim().split(/\s+/).length;
     const minutes = Math.ceil(words / 225);
     return minutes > 0 ? `${minutes} min read` : '1 min read';
-  };
+  }, [reportsData]);
 
   if (activeTopicData) {
     return (
@@ -142,21 +146,22 @@ export function KnowledgeBase({ onArticleChange, userProfile, metrics, qualitySc
         ref={topicRef}
         className="article-view-wrapper"
       >
-        {/* Fixed Progress Bar at the very top of window */}
+        {/* Fixed Progress Bar at top */}
         <div className="article-global-progress">
-          <div className="article-progress-bar" style={{ width: `${scrollProgress}%` }} />
+          <div ref={progressBarRef} className="article-progress-bar" style={{ width: '0%' }} />
         </div>
 
-        {/* Simple Back Button */}
+        {/* Back Button */}
         <button className="article-simple-back-btn" onClick={() => handleSetArticle(null)} aria-label="Back to Library">
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Library</span>
         </button>
 
         <div className="article-reading-container">
           <div className="article-hero-premium">
             <h1 className="article-hero-title-premium">{activeTopicData.title}</h1>
             <div className="article-hero-meta">
-              <span className="meta-badge"><Clock className="w-3 h-3" /> {getReadingTime(activeTopicData.id)}</span>
+              <span className="meta-badge"><Clock className="w-3.5 h-3.5" /> {getReadingTime(activeTopicData.id)}</span>
               <span className="meta-badge">Peer-reviewed</span>
             </div>
           </div>
@@ -175,7 +180,7 @@ export function KnowledgeBase({ onArticleChange, userProfile, metrics, qualitySc
 
   return (
     <div className="knowledge-base-container">
-      <div className="panel-header" style={{ alignItems: 'center', display: 'flex', paddingBottom: '1.5rem', marginBottom: '1.5rem', marginTop: '-1.5rem', justifyContent: 'space-between' }}>
+      <div className="panel-header" style={{ alignItems: 'center', display: 'flex', paddingBottom: '1.25rem', marginBottom: '1.25rem', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
           <h2 className="panel-title">Clinical Library</h2>
           <p className="metric-helper" style={{ maxWidth: '42rem' }}>Evidence-based protocols, peer-reviewed deep dives, and extended health literature.</p>
@@ -186,6 +191,7 @@ export function KnowledgeBase({ onArticleChange, userProfile, metrics, qualitySc
             className="lang-select-hidden"
             value={lang}
             onChange={(e) => setLang(e.target.value as SupportedLanguage)}
+            aria-label="Select Language"
           >
             <option value="en">English</option>
             <option value="ml">മലയാളം</option>
@@ -194,52 +200,52 @@ export function KnowledgeBase({ onArticleChange, userProfile, metrics, qualitySc
             <option value="es">Español</option>
             <option value="ar">العربية</option>
           </select>
-          <ChevronDown className="w-4 h-4 icon-muted" />
+          <ChevronDown className="w-3.5 h-3.5 icon-muted" />
         </div>
       </div>
+      
       <div className="reference-grid" ref={topicRef}>
-        {/* Pinned Top Read Section */}
+        {/* Pinned Top Read */}
         {localizedTopics.length > 0 && (
-          <div style={{ gridColumn: '1 / -1', marginBottom: '2rem' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-strong)', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              Top Read
+          <div style={{ gridColumn: '1 / -1', marginBottom: '1.5rem' }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-strong)', marginBottom: '0.85rem' }}>
+              Featured Read
             </h3>
             <button
-              className="reference-card-premium"
+              className="reference-card-premium featured-read"
               onClick={() => handleSetArticle(localizedTopics[0].id)}
-              style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1rem', background: 'linear-gradient(135deg, var(--bg-inset) 0%, transparent 100%)', border: '1px solid var(--accent-soft)', padding: '2rem', textAlign: 'left' }}
             >
-              <div className="card-top-row" style={{ width: '100%' }}>
-                <div className="card-icon-wrapper-premium" style={{ background: 'var(--accent-primary)', color: 'white', transform: 'scale(1.15)', transformOrigin: 'left center' }}>
+              <div className="card-top-row">
+                <div className="card-icon-wrapper-premium featured-icon">
                   {localizedTopics[0].icon}
                 </div>
-                <div className="card-reading-time" style={{ background: 'var(--bg-panel)', padding: '0.4rem 0.8rem', borderRadius: '999px', border: '1px solid var(--border-subtle)' }}>
-                  <Clock className="w-3 h-3" />
+                <div className="card-reading-time">
+                  <Clock className="w-3.5 h-3.5" />
                   <span>{getReadingTime(localizedTopics[0].id)}</span>
                 </div>
               </div>
-              <h3 className="card-title-premium" style={{ fontSize: '1.5rem', marginTop: '0.5rem' }}>{localizedTopics[0].title}</h3>
-              <p className="card-excerpt-premium" style={{ fontSize: '1rem', opacity: 0.9, maxWidth: '800px', lineHeight: 1.6 }}>{localizedTopics[0].content}</p>
+              <h3 className="card-title-premium" style={{ fontSize: '1.35rem' }}>{localizedTopics[0].title}</h3>
+              <p className="card-excerpt-premium" style={{ fontSize: '0.95rem' }}>{localizedTopics[0].content}</p>
             </button>
           </div>
         )}
+
         {recommendations.length > 0 && (
           <div style={{ gridColumn: '1 / -1', marginBottom: '1rem' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-strong)', marginBottom: '1rem' }}>Recommended For You</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
-              {recommendations.map((topic, i) => (
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-strong)', marginBottom: '0.85rem' }}>Recommended For You</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+              {recommendations.map((topic) => (
                 <button
                   key={`rec-${topic.id}`}
-                  className="reference-card-premium"
+                  className="reference-card-premium recommended-card"
                   onClick={() => handleSetArticle(topic.id)}
-                  style={{ animationDelay: `${i * 0.05}s`, background: 'var(--bg-inset)', border: '1px solid var(--accent-primary)' }}
                 >
                   <div className="card-top-row">
-                    <div className="card-icon-wrapper-premium" style={{ background: 'var(--accent-primary)', color: 'white' }}>
+                    <div className="card-icon-wrapper-premium">
                       {topic.icon}
                     </div>
                     <div className="card-reading-time">
-                      <Clock className="w-3 h-3" />
+                      <Clock className="w-3.5 h-3.5" />
                       <span>{getReadingTime(topic.id)}</span>
                     </div>
                   </div>
@@ -248,22 +254,22 @@ export function KnowledgeBase({ onArticleChange, userProfile, metrics, qualitySc
                 </button>
               ))}
             </div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-strong)', marginTop: '2.5rem', marginBottom: '0.5rem' }}>All Topics</h3>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-strong)', marginTop: '2rem', marginBottom: '0.85rem' }}>All Topics</h3>
           </div>
         )}
-        {localizedTopics.slice(1).map((topic, i) => (
+
+        {localizedTopics.slice(1).map((topic) => (
           <button
             key={topic.id}
             className="reference-card-premium"
             onClick={() => handleSetArticle(topic.id)}
-            style={{ animationDelay: `${i * 0.05}s` }}
           >
             <div className="card-top-row">
               <div className="card-icon-wrapper-premium">
                 {topic.icon}
               </div>
               <div className="card-reading-time">
-                <Clock className="w-3 h-3" />
+                <Clock className="w-3.5 h-3.5" />
                 <span>{getReadingTime(topic.id)}</span>
               </div>
             </div>

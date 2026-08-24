@@ -32,16 +32,25 @@ export const DateTriplet = React.memo(function DateTriplet({ value, onChange, la
   useLayoutEffect(() => {
     if (isOpen && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
-      const popupHeight = 340;
+      const popupHeight = 320;
+      const popupWidth = 280;
       let top = rect.bottom + 8;
       
-      if (top + popupHeight > window.innerHeight) {
-        top = rect.top - popupHeight - 8;
+      if (top + popupHeight > window.innerHeight - 10) {
+        top = Math.max(10, rect.top - popupHeight - 8);
+      }
+      
+      let left = rect.left;
+      if (left + popupWidth > window.innerWidth - 12) {
+        left = Math.max(12, window.innerWidth - popupWidth - 12);
+      }
+      if (left < 12) {
+        left = 12;
       }
       
       setCoords({
         top,
-        left: rect.left,
+        left,
       });
     }
   }, [isOpen]);

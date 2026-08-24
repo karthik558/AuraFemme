@@ -2,16 +2,14 @@ import React, { useState, useMemo, useRef } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { Star, Droplet, ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react'
-import type { CycleDayInfo, UserProfile } from '../types'
-import { formatUtcDateLabel, buildPregnancyMetrics, toUtcIso, parseUtcIso } from '../utils/calculator'
+import type { CycleDayInfo } from '../types'
+import { formatUtcDateLabel, toUtcIso, parseUtcIso } from '../utils/calculator'
 import './CalendarGrid.css'
 
 interface CalendarGridProps {
   days: CycleDayInfo[]
   selectedDay: CycleDayInfo | null
   onSelectDay: (day: CycleDayInfo) => void
-  userProfile?: UserProfile | null
-  draftLastPeriodDate?: string
 }
 
 const phaseClasses: Record<CycleDayInfo['phase'], string> = {
@@ -28,8 +26,7 @@ const phaseLabel: Record<CycleDayInfo['phase'], string> = {
   luteal: 'Luteal',
 }
 
-export const CalendarGrid = React.memo(function CalendarGrid({ days, selectedDay, onSelectDay, userProfile, draftLastPeriodDate }: CalendarGridProps) {
-  const isPregnancyMode = userProfile?.appMode === 'pregnancy'
+export const CalendarGrid = React.memo(function CalendarGrid({ days, selectedDay, onSelectDay }: CalendarGridProps) {
   const gridRef = useRef<HTMLDivElement>(null)
 
   const [currentMonth, setCurrentMonth] = useState(() => {
@@ -96,20 +93,10 @@ export const CalendarGrid = React.memo(function CalendarGrid({ days, selectedDay
     <section className="glass-card calendar-grid-section">
       <div className="calendar-header">
         <div className="calendar-legend-glass">
-          {isPregnancyMode ? (
-            <>
-              <LegendDot label="Trimester 1" color="#f472b6" />
-              <LegendDot label="Trimester 2" color="#c084fc" />
-              <LegendDot label="Trimester 3" color="#38bdf8" />
-            </>
-          ) : (
-            <>
-              <LegendDot label="Bleeding" color="#f43f5e" />
-              <LegendDot label="Follicular" color="#06b6d4" />
-              <LegendDot label="Fertile" color="#f59e0b" />
-              <LegendDot label="Luteal" color="#d946ef" />
-            </>
-          )}
+          <LegendDot label="Bleeding" color="#f43f5e" />
+          <LegendDot label="Follicular" color="#06b6d4" />
+          <LegendDot label="Fertile" color="#f59e0b" />
+          <LegendDot label="Luteal" color="#d946ef" />
         </div>
 
         <div className="calendar-nav-wrapper">
@@ -142,7 +129,6 @@ export const CalendarGrid = React.memo(function CalendarGrid({ days, selectedDay
             const active = selectedDay?.dateIso === cell.dateIso
 
             if (!day) {
-              // Day with no data
               return (
                 <div key={cell.key} className={`calendar-day-cell empty ${active ? 'active' : ''}`}>
                   <span className="day-number-small">{cell.dateNumber}</span>
@@ -150,15 +136,7 @@ export const CalendarGrid = React.memo(function CalendarGrid({ days, selectedDay
               )
             }
 
-            let cardClass = phaseClasses[day.phase]
-            let pregnancyWeeks = 0
-            let pMetrics = null
-            
-            if (isPregnancyMode && (draftLastPeriodDate || userProfile?.lastPeriodDate)) {
-              pMetrics = buildPregnancyMetrics(draftLastPeriodDate || userProfile!.lastPeriodDate, day.dateIso)
-              cardClass = `phase-trimester-${pMetrics.trimester}`
-              pregnancyWeeks = pMetrics.gestationalWeeks
-            }
+            const cardClass = phaseClasses[day.phase]
 
             return (
               <button
@@ -166,27 +144,27 @@ export const CalendarGrid = React.memo(function CalendarGrid({ days, selectedDay
                 type="button"
                 onClick={() => onSelectDay(day)}
                 className={`calendar-day-cell ${cardClass} ${active ? 'active' : ''}`}
-                title={`${formatUtcDateLabel(day.dateIso)} - ${isPregnancyMode && pMetrics ? `Trimester ${pMetrics.trimester}` : day.phaseLabel}`}
+                title={`${formatUtcDateLabel(day.dateIso)} - ${day.phaseLabel}`}
               >
                 <div className="cell-top">
                   <span className="day-number-small">{cell.dateNumber}</span>
                   <span className="cycle-day-badge">
-                    {isPregnancyMode ? `${pregnancyWeeks}w` : `Day ${day.cycleDay}`}
+                    {`Day ${day.cycleDay}`}
                   </span>
                 </div>
                 
                 <div className="cell-content">
                   <div className="day-phase-indicator">
                     <span className="day-phase-text">
-                      {isPregnancyMode && pMetrics ? `Trimester ${pMetrics.trimester}` : phaseLabel[day.phase] || day.phaseLabel}
+                      {phaseLabel[day.phase] || day.phaseLabel}
                     </span>
                   </div>
                   <div className="day-icons-small">
-                    {!isPregnancyMode && day.isPeak ? (
+                    {day.isPeak ? (
                       <Star className="day-icon-star" fill="currentColor" />
-                    ) : !isPregnancyMode && day.isFertile ? (
+                    ) : day.isFertile ? (
                       <div className="day-icon-dot" style={{ background: '#f59e0b', boxShadow: '0 0 8px #f59e0b' }} />
-                    ) : !isPregnancyMode && day.isBleeding ? (
+                    ) : day.isBleeding ? (
                       <Droplet className="day-icon-drop" fill="currentColor" />
                     ) : (
                       <div className="day-icon-empty" />
@@ -206,8 +184,8 @@ export const CalendarGrid = React.memo(function CalendarGrid({ days, selectedDay
 function LegendDot({ label, color }: { label: string; color: string }) {
   return (
     <div className="legend-badge">
-      <div className="legend-badge-dot" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />
-      <span>{label}</span>
+      <span className="legend-dot" style={{ background: color, boxShadow: `0 0 8px ${color}66` }} />
+      <span className="legend-label">{label}</span>
     </div>
   )
 }

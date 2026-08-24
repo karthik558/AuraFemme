@@ -175,16 +175,18 @@ export function MetricInspector({ isOpen, onClose, metricType, metrics, qualityS
           right: 0,
           margin: '0 auto',
           maxWidth: '500px',
+          width: '100%',
           maxHeight: '85vh',
-          background: 'var(--bg-main)',
+          background: 'var(--panel-bg)',
           borderTopLeftRadius: '1.5rem',
           borderTopRightRadius: '1.5rem',
           borderBottomLeftRadius: 0,
           borderBottomRightRadius: 0,
           zIndex: 100000,
-          padding: '2rem',
+          padding: 'clamp(1.25rem, 4vw, 2rem)',
           boxShadow: '0 -10px 40px rgba(0,0,0,0.2)',
-          overflowY: 'auto'
+          overflowY: 'auto',
+          boxSizing: 'border-box'
         }}
       >
         <button 
