@@ -435,36 +435,78 @@ dialog .inputs {
   .phone-nav {
     position: fixed;
     z-index: 90;
-    bottom: calc(10px + env(safe-area-inset-bottom));
+    bottom: calc(14px + env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%);
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    background: var(--bg-card);
-    width: min(96vw, 510px);
-    border-radius: 24px;
-    padding: 5px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: min(calc(100% - 32px), 390px);
+    padding: 6px;
+    background: var(--surface-1);
     border: 1px solid var(--panel-border);
-    box-shadow: 0 6px 26px #51162824;
+    border-radius: 999px;
+    box-shadow: 0 5px 22px #3915211c;
   }
-  .phone-nav .nav-tab {
+  [data-theme="dark"] .phone-nav {
+    background: #241a1d;
+  }
+  .phone-indicator {
+    position: absolute;
+    inset: 6px auto 6px 6px;
+    width: calc((100% - 12px) / 5);
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .phone-indicator::before {
+    content: '';
+    width: min(100%, 56px);
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent-primary);
+  }
+  .phone-nav .nav-tab,
+  .phone-nav .nav-tab.active {
     min-width: 0;
-    padding: 0.48rem 0;
-    gap: 0.28rem;
-    flex-direction: column;
+    height: 46px;
+    padding: 0;
     justify-content: center;
-    border-radius: 18px;
-    font-size: 0.71rem;
-    font-weight: 600;
+    background: transparent !important;
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color 0.18s ease,
+      transform 0.18s ease;
+  }
+  .phone-nav .nav-tab[aria-current] {
+    color: white;
+  }
+  .phone-nav .nav-tab:active {
+    transform: scale(0.9);
   }
   .phone-nav .nav-tab svg {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.9;
   }
-  .phone-nav .nav-tab.active {
-    background: var(--accent-soft);
-    color: var(--accent-primary);
-    box-shadow: none;
+  .phone-nav .nav-tab[aria-current] svg {
+    stroke-width: 2.25;
+  }
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .phone-nav {
+        animation: dock-settle linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 140px;
+      }
+    }
+  }
+  @keyframes dock-settle {
+    to {
+      width: min(calc(100% - 56px), 346px);
+      bottom: calc(9px + env(safe-area-inset-bottom));
+    }
   }
   .tracker .header-actions {
     gap: 0.4rem;
@@ -656,9 +698,6 @@ dialog .inputs {
 }
 .tracker .dashboard-hero-image {
   display: flex;
-}
-.tracker .phone-nav {
-  background: var(--surface-1);
 }
 .tracker .main-content .btn-icon-sm {
   min-height: 30px;

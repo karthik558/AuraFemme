@@ -69,6 +69,8 @@ const tabs = [
   ['history', 'History', History],
   ['reference', 'Reference', BookOpen],
 ] as const
+const mobileTabs = [tabs[0], tabs[1], tabs[4], tabs[3]]
+
 function Modal({
   children,
   close,
@@ -109,6 +111,7 @@ function defaults() {
 export function App({ onGoHome }: { onGoHome: () => void }) {
   const s = useAppStore()
   const { activeTab: tab, userProfile: profile, authMode, logs, themeMode } = s
+  const mobileIndex = mobileTabs.findIndex(([key]) => key === tab)
   const guest = authMode === 'guest'
   const [today, setToday] = useState(localToday)
   const [modal, setModal] = useState<
@@ -195,6 +198,7 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
   ) => (
     <button
       key={key}
+      aria-label={compact ? (key === 'overview' ? 'Home' : title) : undefined}
       aria-current={tab === key ? 'page' : undefined}
       className={'nav-tab ' + (tab === key ? 'active' : '')}
       onClick={() => {
@@ -203,7 +207,7 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
       }}
     >
       <Icon size={18} />
-      {compact && key === 'overview' ? 'Home' : title}
+      {!compact && title}
     </button>
   )
   const open = (date: string) => {
@@ -594,15 +598,23 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
         </footer>
       </div>
       <nav className="phone-nav" aria-label="Tracker">
-        {[tabs[0], tabs[1], tabs[4], tabs[3]].map((t) => navButton(t, true))}
+        <span
+          className="phone-indicator"
+          aria-hidden="true"
+          style={{
+            transform: `translateX(${100 * (mobileIndex < 0 ? mobileTabs.length : mobileIndex)}%)`,
+          }}
+        />
+        {mobileTabs.map((t) => navButton(t, true))}
         <button
-          className={
-            'nav-tab ' + (['reference', 'safety'].includes(tab) ? 'active' : '')
-          }
+          className="nav-tab"
+          aria-label="More"
+          aria-haspopup="dialog"
+          aria-expanded={modal === 'more'}
+          aria-current={mobileIndex < 0 ? 'page' : undefined}
           onClick={() => setModal('more')}
         >
           <Ellipsis />
-          More
         </button>
       </nav>
       {modal && (
