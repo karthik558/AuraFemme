@@ -1,65 +1,90 @@
-# Aura Femme
+<p align="center">
+  <img src="public/icon-color.png" width="180" alt="Aura Femme" />
+</p>
 
-Aura Femme is a browser-based period tracker and cycle journal. Record period starts, symptoms, mood and notes, compare cycles, and prepare a PDF for an appointment. You can explore a sample cycle before creating a local profile.
+<h1 align="center">Aura Femme</h1>
 
-**Calendar estimates cannot confirm ovulation, calculate an individual pregnancy probability, or tell you when unprotected sex is safe.** Do not use this app as contraception or for diagnosis.
+<p align="center">
+  A period tracker and cycle journal that works offline and keeps your records in your browser.
+</p>
 
-## Run locally
+<p align="center">
+  <a href="https://afemme.samsproject.in/"><strong>Open Aura Femme</strong></a>
+  &nbsp; · &nbsp;
+  <a href="#using-aura-femme-offline">Offline use</a>
+  &nbsp; · &nbsp;
+  <a href="#where-your-records-live">Privacy and backups</a>
+</p>
 
-Use Node.js 22.13+ or a current Node.js 24 release with npm.
+Aura Femme helps you remember when your last period started, see when the next one might arrive, and notice patterns in how you feel. You can keep a daily journal, look back over several cycles, and choose what to include in a PDF for a healthcare appointment.
 
-```sh
-npm ci
-npm run dev
-```
+**Curious to try it first?** Choose **Explore sample cycle** to look around without entering personal details. When you're ready to save entries, choose **Create profile** and enter the first day of your most recent period.
 
-Open the URL printed by Vite. There is no application server, database or API key to configure.
+![Desktop dashboard for a fictional profile showing cycle day 11, the estimated phase and the next expected period](docs/screenshots/dashboard.png)
 
-| Command | Purpose |
+*Both screenshots use a fictional profile and sample entries.*
+
+## Tracking your cycle
+
+- **When your period starts**, select the date in **Calendar** and tap **Record period start**. That date becomes day one of a new cycle.
+- **On any other day**, use **Log today** to record symptoms, mood or a note. You can also open a past date to add or edit an entry.
+- **If you missed a few months**, open **Cycle details → Past period log → + Add date**. Enter the dates you know in any order. Aura Femme estimates possible missing starts and updates them when you fill in a gap.
+- **If you entered the wrong date**, choose **Last period start** and select the correct day. Use **Correct** to replace the latest start or **Add start** to keep both dates.
+
+## Reading the calendar
+
+<p align="center">
+  <img src="docs/screenshots/mobile-calendar.png" width="300" alt="Mobile calendar showing estimated period starts on 3 and 31 March, with a star on the estimated ovulation day" />
+</p>
+
+In this example, the last recorded period began on 3 February. With a 28-day cycle, the next two estimated starts fall on **3 March and 31 March**. Two starts can fall in the same calendar month.
+
+| Calendar mark | Meaning |
 | --- | --- |
-| `npm test` | Run Node tests for date arithmetic, cycle boundaries, history and backup validation |
-| `npm run lint` | Check TypeScript and React with ESLint |
-| `npm run typecheck` | Check TypeScript project references |
-| `npm run build` | Type-check and generate the static site, service worker and manifest in `dist/` |
-| `npm run preview` | Serve the production build locally |
+| Solid underline | A period start you recorded |
+| Dashed underline | An estimated period start |
+| Dot | A saved journal entry |
+| Star | Estimated ovulation |
 
-For production, serve `dist/` at the site root over HTTPS. Configure the host to return `index.html` for unknown page paths to enable the in-app recovery screen. The service worker precaches application assets after a successful production visit. Browser data is tied to the site origin, including its port.
+New records update the forecast. Aura Femme can also suggest a cycle length based on recent recorded starts. You decide whether to use it. Estimated dates stay separate from your records, and predictions further ahead are less certain.
 
-## Using the tracker
+## Looking back and planning ahead
 
-1. Open **Create profile** and enter the first day of the latest period, usual durations and tracking goal. The sample profile disables entry saves.
-2. The dashboard shows a greeting, biological insight, cycle day, estimated phase, ovulation and next period. Under **Biological inputs**, preview a goal or duration change, then use **Save details**. Open **Cycle** in the header on smaller screens. The custom date picker supports jumping by month and year. Dashboard shortcuts lead to the phase breakdown or cycle history, symptom radar and counts, an expandable anatomy guide for each phase, and illustrative hormone curves. Use **Log today** or choose a calendar date to record symptoms, mood and notes. Open a saved entry to edit or delete it.
-3. Use **Past period log → + Add date** to enter any known start up to today, in any order. Choosing a different **Last period start** also offers **Add start** to preserve the existing dates or **Correct** to replace the latest one when possible. When a new period begins, choose its date in **Calendar** and select **Record period start**. If you already logged the wrong day, select the correct day within 20 days of the latest start and choose **Move start**. For larger corrections, use **Edit cycle**. Recording a new start preserves the previous one. Multiple starts can occur within the same calendar month.
-4. Use **History** to search entries, review recorded intervals and filter by cycle or the last seven days. Select an earlier start to remove it. Daily notes survive changes to period dates.
-5. **Safety** marks the selected date and estimated fertile window on a cycle timeline and hormone illustration. With eligible past cycles, it also compares their estimated windows. Choose **Include in report** to carry the comparison into the PDF preview.
-6. In **Reports**, select the cycles whose entries should appear. The current summary stays visible. You can toggle phase maps, symptom counts and the hormone illustration. The curves use relative units for education and do not represent personal measurements. Personal notes are off by default. Review the preview for sensitive information before downloading.
-7. **Reference** provides searchable reading topics in English, Malayalam, Tamil, Hindi, Spanish and Arabic. Reports offer translated labels in these languages. Some explanations, controls, dates and symptom names remain in English.
+**Dashboard and History** let you compare cycle lengths, see how often you logged symptoms, and search your notes. If you're wondering when headaches or cramps occurred, you can find the entries and review what else you recorded that day.
 
-Custom menus support arrow keys, typing to find an option, Enter to choose and Escape to close. File access and downloads use the browser’s file controls. Settings contains theme selection, backup controls and profile switching. To delete a profile, switch profiles and select **Delete** beside the saved name. Keyboard shortcuts include 1–6 for navigation, Shift+D for theme, and Ctrl or Command with comma, E or I for settings, export or import. Browser shortcuts may take precedence.
+**Safety** shows where a selected date falls in relation to the estimated fertile window. **Reference** offers health articles in English, Malayalam, Tamil, Hindi, Spanish and Arabic. On mobile, tap **•••** to find both sections.
 
-## How estimates work
+**Reports** lets you choose cycles, charts and symptom counts for a PDF. Personal notes are off by default. Check the preview before sharing it.
 
-- Today follows the device’s local calendar. Date-only values use UTC arithmetic to avoid daylight-saving offsets.
-- The first period day is day 1. The next estimated period is the start plus the usual cycle length. A start on 20 February 2024 with a 28-day cycle gives 19 March 2024.
-- Estimated ovulation day equals cycle length minus luteal length. With 28 and 14 days this is day 14, or 4 March in the example. The displayed window runs from five days before through one day after, bounded by the cycle. It can overlap estimated bleeding.
-- The form accepts whole numbers of 21–40 days per cycle, 2–10 days of bleeding and 10–18 days for the luteal phase. These are model limits, not medical thresholds.
-- Past intervals use consecutive recorded starts. Only intervals of 21–40 days contribute to the history average and cycle-length chart. Hover over a bar to see its dates and duration.
-- For longer gaps, the calendar and History estimate possible missing starts by dividing the gap evenly into whole cycles of 21–40 days. The count uses the recent suggested length, falling back to your configured length. For example, 10 April and 16 May give a 36-day interval. Adding 8 December suggests five possible starts between May and December. These guesses are excluded from records, averages and fertility calculations. Adding an intermediate date recalculates the gaps. History never silently changes the configured length.
-- The calendar calculates each month on demand, with no six-cycle cutoff. A solid line marks a recorded start and a dashed line marks an estimated one. **Jump to a date** supports the next ten years. Estimates become less reliable with distance. When a start is due or missing, future period projections remain visible while fertility estimates pause. No forecast becomes a record automatically.
-- Recording or moving a start immediately shifts the forecast. **Cycle** suggests a length using the rounded average of eligible intervals among the last six completed cycles. A single interval is tentative. Choose **Preview** and **Save details**, or **Use** in the calendar entry, to apply a suggestion. For example, a 22 November start plus 28 days predicts 20 December. Recording 19 December gives a 27-day interval. With a 27-day setting the next estimate is 15 January.
+> **A note about estimates**
+>
+> Calendar dates cannot confirm ovulation, predict your individual chance of pregnancy or establish a safe day for unprotected sex. Hormone charts are illustrations. Use Aura Femme for tracking and education. It cannot provide contraception or a medical diagnosis.
 
-## Storage and backups
+## Using Aura Femme offline
 
-Zustand stores profiles and logs in browser local storage under `aura-femme-storage`. **There is no password protection, app-level encryption or cloud sync.** Anyone with access to this browser profile can view the records. Clearing site data, losing a device or ending a private session can remove the data.
+Open Aura Femme once with an internet connection and let it finish loading. After that, you can reopen it in the same browser on the same device, check your calendar and save journal entries **without internet access**.
 
-Download a JSON backup for each profile before changing browsers or clearing site data. Restore a complete backup through Settings or the profile chooser. The app validates dates, durations and log structure and opens the backup as a separate profile. A PDF cannot restore a profile. Keep downloads secure. Earlier releases may also have saved legacy browser keys.
+If you clear the site's stored files, you'll need to connect again to load the app. Clearing site data can also erase your records, so make a backup first.
 
-## Interface and verification
+## Where your records live
 
-The opening droplet animation respects reduced-motion preferences. Settings uses left-aligned actions with icons. The overview prioritizes the current cycle and the next expected period. The calendar distinguishes recorded starts, estimates, today and entries. Narrow layouts stack the panels. The bottom bar links to Home, Calendar, History and Reports. More opens Safety, Reference and Settings. Dialogs should scroll independently, close with Escape and preserve keyboard focus. Empty histories, unavailable estimates and invalid inputs should explain what to do next.
+Aura Femme saves profiles, period dates, symptoms, moods and notes in **your browser's local storage**. There is no automatic cloud backup or sync between devices.
 
-When changing the UI, check widths around 320, 390, 768, 1024, 1280 and 1536 pixels in both themes. Check month boundaries, a six-row month, long notes, profile switching, sample mode, backup recovery, report selection and right-to-left reading. Use synthetic data.
+For example, if you start tracking in Chrome on your phone, your entries stay in that Chrome profile. Signing into Chrome on a laptop, switching Chrome profiles or opening Safari won't bring those entries across.
 
-The main entry points are `src/App.tsx`, `src/index.css`, `src/App.css`, `src/forms.css`, `src/store.ts`, `src/utils/calculator.ts` and `src/utils/backup.ts`. Screen components live in `src/components/`. The tests in `tests/` verify software behavior. They do not establish clinical accuracy.
+- **On a shared device**, anyone who can open your browser profile can view your records. Aura Femme has no separate password or built-in encryption.
+- **In Incognito or private browsing**, records can disappear when you close the private session. Use a regular browser window for ongoing tracking.
+- **Before clearing site data, uninstalling the browser or changing devices**, save a backup of each profile you want to keep.
 
-© 2026 Karthik Lal. All rights reserved.
+### Moving to another browser or device
+
+1. In the original browser, open **Settings → Download JSON backup**.
+2. Keep the backup somewhere secure and transfer it to the new device.
+3. Open Aura Femme in the new browser and choose **Restore JSON backup** on the profile screen or **Settings → Restore as new profile**.
+4. Check that your dates and journal entries are present before removing the old copy.
+
+A **JSON backup** restores your records. A **PDF report** is for reading or sharing. Both files can contain sensitive information and remain outside the app after download.
+
+---
+
+<p align="center">© 2026 Karthik Lal. All rights reserved.</p>
