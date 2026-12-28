@@ -15,12 +15,17 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       workbox: {
+        globPatterns: [
+          '**/*.{js,css,html,webmanifest}',
+          'pwa-*.png',
+          'assets/*.png',
+        ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MB
       },
       manifest: {
         name: 'Aura Femme',
         short_name: 'Aura',
-        description: 'Clinical Cycle Intelligence',
+        description: 'Period tracker and cycle journal',
         theme_color: '#c52233',
         background_color: '#ffffff',
         display: 'standalone',
@@ -28,27 +33,26 @@ export default defineConfig({
           {
             src: 'pwa-192x192.png',
             sizes: '192x192',
-            type: 'image/png'
+            type: 'image/png',
           },
           {
             src: 'pwa-512x512.png',
             sizes: '512x512',
-            type: 'image/png'
-          }
-        ]
-      }
-    })
+            type: 'image/png',
+          },
+        ],
+      },
+    }),
   ],
   build: {
     rollupOptions: {
       output: {
         manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'gsap', '@gsap/react'],
-          'vendor-three': ['three', '@react-three/fiber', '@react-three/drei'],
-          'vendor-charts': ['recharts'],
-          'vendor-pdf': ['jspdf', 'html2canvas']
-        }
-      }
-    }
-  }
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-pdf': ['jspdf'],
+          'vendor-canvas': ['html2canvas'],
+        },
+      },
+    },
+  },
 })

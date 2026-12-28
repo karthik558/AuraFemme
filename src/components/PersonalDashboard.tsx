@@ -1,164 +1,152 @@
-import { useMemo, memo, useState, useCallback } from 'react';
-import { CalendarDays, Clock3, MoonStar, Activity, Target, Dna, Info } from 'lucide-react';
-import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Cell,
-  Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
-  AreaChart, Area, Legend
-} from 'recharts';
-import type { UserProfile, CycleMetrics } from '../types';
-import { formatUtcDateLabel } from '../utils/calculator';
-import { useAppStore } from '../store';
-import SystemAnatomyTracker from './SystemAnatomyTracker';
-import BioAuraVisualizer from './BioAuraVisualizer';
+import { PhaseRing, SymptomChart } from './CycleCharts'
+import { hormoneIllustration } from '../utils/hormones'
+import { useMemo, memo, useState, useCallback } from 'react'
+import {
+  CalendarDays,
+  Clock3,
+  MoonStar,
+  Activity,
+  Target,
+  Dna,
+  Info,
+} from 'lucide-react'
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  ResponsiveContainer,
+  Cell,
+  AreaChart,
+  Area,
+  Legend,
+} from 'recharts'
+import type { UserProfile } from '../types'
+import {
+  type Metrics as CycleMetrics,
+  formatUtcDateLabel,
+} from '../utils/calculator'
+import { useAppStore } from '../store'
+import SystemAnatomyTracker from './SystemAnatomyTracker'
+import BioAuraVisualizer from './BioAuraVisualizer'
 
-import './PersonalDashboard.css';
-import './LandingPage.css';
+import './PersonalDashboard.css'
+import './LandingPage.css'
 
 interface PersonalDashboardProps {
-  userProfile: UserProfile | null;
-  metrics: CycleMetrics;
-  authMode: 'guest' | 'authenticated' | 'unauthenticated';
-  goal: 'track' | 'conceive' | 'avoid';
-  lastIntercourseDate?: string | null;
-  qualityScore?: number;
-  onInspectMetric?: (type: 'ovulation' | 'period' | 'quality' | 'phase') => void;
+  userProfile: UserProfile | null
+  metrics: CycleMetrics
+  authMode: 'guest' | 'authenticated' | 'unauthenticated'
+  goal: 'track' | 'conceive' | 'avoid'
+  lastIntercourseDate?: string | null
+  qualityScore?: number
+  onInspectMetric?: (type: 'ovulation' | 'period' | 'quality' | 'phase') => void
 }
 
-const CustomTooltip = memo(({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="custom-chart-tooltip">
-        <p className="tooltip-label">{label}</p>
-        {payload.map((entry: any, index: number) => (
-          <p key={`item-${index}`} className="tooltip-value" style={{ color: entry.color }}>
-            {entry.name}: {typeof entry.value === 'number' ? entry.value.toFixed(1) : entry.value}
-          </p>
-        ))}
-      </div>
-    );
-  }
-  return null;
-});
-
-const getBiologicalFact = (day: number, phase: string): string => {
-  if (phase === 'menstruation') {
-    if (day <= 2) return `Day ${day}: Estrogen and progesterone are at baseline. Uterine prostaglandins trigger shedding of the lining.`;
-    return `Day ${day}: FSH is rising to recruit a new batch of ovarian follicles for the upcoming cycle.`;
-  }
-  if (phase === 'follicular') {
-    return `Day ${day}: Estrogen is steadily rising as follicles mature, boosting serotonin, mental clarity, and focus.`;
-  }
-  if (phase === 'ovulation') {
-    return `Day ${day}: Luteinizing Hormone (LH) is surging to trigger egg release. Peak fertile window.`;
-  }
-  if (day <= 21) {
-    return `Day ${day}: Corpus luteum produces progesterone, providing natural stabilization and calming neurochemistry.`;
-  }
-  return `Day ${day}: Progesterone levels taper off in preparation for the next cycle reset.`;
-};
-
-export const PersonalDashboard = memo(function PersonalDashboard({ userProfile, metrics, authMode, goal, qualityScore = 0, onInspectMetric }: PersonalDashboardProps) {
-  let displayName = "Ayana";
+const getBiologicalFact = (phase: string) =>
+  ({
+    menstruation:
+      'A drop in estrogen and progesterone triggers shedding of the uterine lining. Prostaglandins can contribute to cramps.',
+    follicular:
+      'As ovarian follicles mature, rising estrogen helps rebuild the lining of the uterus.',
+    ovulation:
+      'A surge in luteinizing hormone usually precedes ovulation. A calendar can only estimate the day of release.',
+    luteal:
+      'After ovulation, the corpus luteum produces progesterone. This can cause a small rise in resting body temperature.',
+  })[phase] ??
+  'Cycle length can vary. Record the first day of your next period to restart estimates.'
+export const PersonalDashboard = memo(function PersonalDashboard({
+  userProfile,
+  metrics,
+  authMode,
+  goal,
+  onInspectMetric,
+}: PersonalDashboardProps) {
+  let displayName = 'there'
   if (userProfile?.name && userProfile.name.trim() !== '') {
-    displayName = userProfile.name.trim().split(' ')[0];
+    displayName = userProfile.name.trim().split(' ')[0]
   }
 
-  const hour = new Date().getHours();
-  let timeGreeting = 'Good morning';
-  if (hour >= 12 && hour < 17) timeGreeting = 'Good afternoon';
-  else if (hour >= 17) timeGreeting = 'Good evening';
+  const hour = new Date().getHours()
+  let timeGreeting = 'Good morning'
+  if (hour >= 12 && hour < 17) timeGreeting = 'Good afternoon'
+  else if (hour >= 17) timeGreeting = 'Good evening'
 
-  const greeting = authMode === 'guest' ? 'Welcome to Aura' : `${timeGreeting}, ${displayName}`;
-  const [hoveredPhase, setHoveredPhase] = useState<string | null>(null);
+  const greeting =
+    authMode === 'guest' ? timeGreeting : `${timeGreeting}, ${displayName}`
+  const [hoveredPhase, setHoveredPhase] = useState<string | null>(null)
 
   const activeHormoneData = useMemo(() => {
-    const data = [];
-    const cLength = metrics.cycleLength || 28;
-    const ovDay = metrics.ovulationDay || 14;
-    for (let d = 1; d <= cLength; d++) {
-      const estrogen = 40 + 
-        Math.max(0, 160 * Math.exp(-Math.pow(d - (ovDay - 1), 2) / 8)) + 
-        Math.max(0, 50 * Math.exp(-Math.pow(d - (ovDay + 7), 2) / 18));
-      const progesterone = d < ovDay ? 5 : 5 + Math.max(0, 95 * Math.exp(-Math.pow(d - (ovDay + 7), 2) / 20));
-      data.push({ day: `Day ${d}`, dayIndex: d, Estrogen: estrogen, Progesterone: progesterone });
-    }
-    return data;
-  }, [metrics.cycleLength, metrics.ovulationDay]);
+    return hormoneIllustration(metrics)
+  }, [metrics])
 
   const reportPhaseSplit = useMemo(() => {
-    const bleed = userProfile?.bleedingDuration || 5;
-    const ov = metrics.ovulationDay || 14;
-    const cLength = metrics.cycleLength || 28;
-    
+    const bleed = metrics.bleedingDuration || 5
+    const ov = metrics.ovulationDay || 14
+    const cLength = metrics.cycleLength || 28
+
     return [
       { label: 'Menstruation', value: bleed, tone: 'bg-rose' },
-      { label: 'Follicular', value: Math.max(1, ov - bleed - 2), tone: 'bg-cyan' },
-      { label: 'Ovulation', value: 3, tone: 'bg-amber' },
-      { label: 'Luteal', value: Math.max(1, cLength - (ov + 1)), tone: 'bg-fuchsia' }
-    ];
-  }, [metrics.cycleLength, metrics.ovulationDay, userProfile?.bleedingDuration]);
+      {
+        label: 'Follicular',
+        value: Math.max(0, ov - bleed - 1),
+        tone: 'bg-cyan',
+      },
+      { label: 'Ovulation', value: ov > bleed ? 1 : 0, tone: 'bg-amber' },
+      {
+        label: 'Luteal',
+        value: cLength - Math.max(bleed, ov),
+        tone: 'bg-fuchsia',
+      },
+    ]
+  }, [metrics.cycleLength, metrics.ovulationDay, metrics.bleedingDuration])
 
-  const pastPeriodDates = useAppStore(state => state.pastPeriodDates);
+  const pastPeriodDates = useAppStore((state) => state.pastPeriodDates)
   const historyData = useMemo(() => {
-    if (!pastPeriodDates || pastPeriodDates.length < 2) return [];
-    const sorted = [...pastPeriodDates].sort();
-    const lengths = [];
-    for (let i = 1; i < sorted.length; i++) {
-      const d1 = new Date(sorted[i-1]);
-      const d2 = new Date(sorted[i]);
-      const diff = Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
-      if (diff >= 18 && diff <= 50) {
-        lengths.push({
-          month: new Intl.DateTimeFormat('en-US', { month: 'short' }).format(d2),
-          length: diff
-        });
-      }
-    }
-    return lengths.slice(-6);
-  }, [pastPeriodDates]);
-
-  const hasRealHistory = historyData.length >= 2;
-
-  const mockSymptoms = useMemo(() => [
-    { subject: 'Energy', frequency: metrics.currentPhase === 'follicular' || metrics.currentPhase === 'ovulation' ? 85 : 45 },
-    { subject: 'Focus', frequency: metrics.currentPhase === 'follicular' ? 90 : 55 },
-    { subject: 'Sleep', frequency: metrics.currentPhase === 'luteal' ? 80 : 60 },
-    { subject: 'Cravings', frequency: metrics.currentPhase === 'luteal' ? 75 : 30 },
-    { subject: 'Mood', frequency: metrics.currentPhase === 'ovulation' ? 95 : 65 },
-    { subject: 'Cramps', frequency: metrics.currentPhase === 'menstruation' ? 80 : 15 }
-  ], [metrics.currentPhase]);
-
-  const currentPhaseSentence = useMemo(() => {
-    switch (metrics.currentPhase) {
-      case 'menstruation': return 'Low hormone baseline; prioritization of rest and hydration.';
-      case 'follicular': return 'Rising estrogen levels; optimal for strength conditioning and focus.';
-      case 'ovulation': return 'Peak estrogen and LH surge; heightened vitality and fertility.';
-      case 'luteal': return 'Progesterone dominance; enhanced metabolic demand and restorative rest.';
-      default: return 'Active monitoring and predictive tracking.';
-    }
-  }, [metrics.currentPhase]);
-
-  const handleHormoneMouseMove = useCallback((state: any) => {
-    if (state && state.activePayload && state.activePayload.length) {
-      const dIndex = state.activePayload[0].payload.dayIndex;
-      if (dIndex) {
-        let p = 'luteal';
-        const bleed = userProfile?.bleedingDuration || 5;
-        const ov = metrics.ovulationDay || 14;
-        if (dIndex <= bleed) p = 'menstruation';
-        else if (dIndex < ov - 1) p = 'follicular';
-        else if (dIndex <= ov + 1) p = 'ovulation';
-        
-        if (p !== hoveredPhase) {
-          setHoveredPhase(p);
-        }
-      }
-    }
-  }, [userProfile?.bleedingDuration, metrics.ovulationDay, hoveredPhase]);
-
+    const sorted = [...pastPeriodDates, metrics.lastPeriodDate].sort()
+    return sorted
+      .slice(1)
+      .map((d, i) => ({
+        month: formatUtcDateLabel(sorted[i], {
+          day: 'numeric',
+          month: 'short',
+        }),
+        length: (Date.parse(d) - Date.parse(sorted[i])) / 86400000,
+      }))
+      .slice(-6)
+  }, [pastPeriodDates, metrics.lastPeriodDate])
+  const hasRealHistory = historyData.length > 0
+  const logs = useAppStore((s) => s.logs)
+  const [systemPhase, setSystemPhase] = useState('')
+  const resolvedPhase =
+    systemPhase ||
+    hoveredPhase ||
+    (metrics.currentPhase === 'unknown' ? 'menstruation' : metrics.currentPhase)
+  const currentPhaseSentence =
+    metrics.nextPeriodCountdown <= 0
+      ? 'Record a new period start'
+      : 'Estimated from your dates'
+  const handleHormoneMouseMove = useCallback(
+    (state: { activeTooltipIndex?: string | number | null }) => {
+      if (state.activeTooltipIndex == null) return
+      const day = Number(state.activeTooltipIndex) + 1
+      setHoveredPhase(
+        day <= metrics.bleedingDuration
+          ? 'menstruation'
+          : day < metrics.ovulationDay
+            ? 'follicular'
+            : day === metrics.ovulationDay
+              ? 'ovulation'
+              : 'luteal',
+      )
+    },
+    [metrics.bleedingDuration, metrics.ovulationDay],
+  )
   const handleHormoneMouseLeave = useCallback(() => {
-    setHoveredPhase(null);
-  }, []);
+    setHoveredPhase(null)
+  }, [])
 
   return (
     <div className="personal-dashboard-container">
@@ -166,10 +154,11 @@ export const PersonalDashboard = memo(function PersonalDashboard({ userProfile, 
       <div className="dashboard-top-section">
         <div className="dashboard-hero-content">
           <div className="dashboard-header-premium">
-            <h2 className="dashboard-greeting-premium">
-              {greeting}
-            </h2>
-            <p className="dashboard-subtitle-premium">Real-time biological intelligence & cycle synchronicity.</p>
+            <h2 className="dashboard-greeting-premium">{greeting}</h2>
+            <p className="dashboard-subtitle-premium">
+              {formatUtcDateLabel(metrics.todayIso)} · {metrics.cycleLength}-day
+              cycle
+            </p>
           </div>
 
           <div className="bio-fact-card">
@@ -177,99 +166,193 @@ export const PersonalDashboard = memo(function PersonalDashboard({ userProfile, 
               <div className="bio-icon-badge">
                 <Dna className="w-4 h-4 text-accent-primary" />
               </div>
-              <h4 className="bio-fact-title">
-                Biological Insight
-              </h4>
+              <h4 className="bio-fact-title">Biological Insight</h4>
             </div>
             <p className="bio-fact-quote">
-              "{getBiologicalFact(metrics.cycleDay, metrics.currentPhase)}"
+              {getBiologicalFact(metrics.currentPhase)}
             </p>
           </div>
         </div>
 
         <div className="dashboard-hero-image">
-          <BioAuraVisualizer 
+          <BioAuraVisualizer
             phase={hoveredPhase || metrics.currentPhase}
             cycleDay={metrics.cycleDay}
             cycleLength={metrics.cycleLength}
-            isPregnancyMode={goal === 'conceive'}
           />
         </div>
       </div>
 
+      <nav className="chart-jumps" aria-label="Dashboard charts">
+        {['Cycles', 'Symptom frequency', 'Anatomy & systems', 'Hormones'].map(
+          (name, index) => (
+            <button
+              key={name}
+              onClick={() => {
+                const panel = document.getElementById('chart-' + index)
+                panel?.focus({ preventScroll: true })
+                panel?.scrollIntoView({ block: 'start' })
+              }}
+            >
+              {name}
+            </button>
+          ),
+        )}
+      </nav>
       {/* KPI Cards Row */}
       <div className="dashboard-kpi-row">
         <div className="kpi-card">
           <div className="kpi-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <div
+              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+            >
               <Clock3 className="w-4 h-4" />
               <span className="kpi-label">Cycle Status</span>
             </div>
           </div>
-          <span className="kpi-value">Day {metrics.cycleDay} <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 600 }}>/ {metrics.cycleLength}</span></span>
-          <span className="kpi-helper">{metrics.cycleStartIso === userProfile?.lastPeriodDate ? 'Active baseline' : 'Projected baseline'}</span>
+          <span className="kpi-value">
+            Day {metrics.cycleDay}{' '}
+            <span
+              style={{
+                fontSize: '0.9rem',
+                color: 'var(--text-muted)',
+                fontWeight: 600,
+              }}
+            >
+              / {metrics.cycleLength}
+            </span>
+          </span>
+          <span className="kpi-helper">
+            {formatUtcDateLabel(metrics.lastPeriodDate)}
+          </span>
         </div>
-        
+
         <div className="kpi-card">
           <div className="kpi-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <div
+              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+            >
               <CalendarDays className="w-4 h-4" />
               <span className="kpi-label">Active Phase</span>
             </div>
           </div>
-          <span className="kpi-value" style={{ fontSize: '1.25rem' }}>{metrics.currentPhaseLabel}</span>
+          <span className="kpi-value" style={{ fontSize: '1.25rem' }}>
+            {metrics.currentPhaseLabel}
+          </span>
           <span className="kpi-helper">{currentPhaseSentence}</span>
         </div>
 
         <div className="kpi-card">
-          <div className="kpi-header" style={{ justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+          <div
+            className="kpi-header"
+            style={{ justifyContent: 'space-between' }}
+          >
+            <div
+              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+            >
               <Target className="w-4 h-4" />
               <span className="kpi-label">Ovulation</span>
             </div>
             {onInspectMetric && (
-              <button className="btn-icon-sm" onClick={() => onInspectMetric('ovulation')} aria-label="Inspect ovulation">
+              <button
+                className="btn-icon-sm"
+                onClick={() => onInspectMetric('ovulation')}
+                aria-label="Inspect ovulation"
+              >
                 <Info className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
-          <span className="kpi-value">{metrics.ovulationCountdown === 0 ? 'Today' : `${metrics.ovulationCountdown}d`}</span>
-          <span className="kpi-helper">{`Peak release day ${metrics.ovulationDay}`}</span>
+          <span className="kpi-value">
+            {metrics.ovulationCountdown < 0
+              ? formatUtcDateLabel(metrics.ovulationIso, {
+                  day: 'numeric',
+                  month: 'short',
+                })
+              : metrics.ovulationCountdown === 0
+                ? 'Today'
+                : `${metrics.ovulationCountdown}d`}
+          </span>
+          <span className="kpi-helper">{`Estimated day ${metrics.ovulationDay}`}</span>
         </div>
 
         <div className="kpi-card">
-          <div className="kpi-header" style={{ justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <MoonStar className="w-4 h-4" style={{ color: 'var(--tone-danger)' }} />
-              <span className="kpi-label">Next Period Due</span>
+          <div
+            className="kpi-header"
+            style={{ justifyContent: 'space-between' }}
+          >
+            <div
+              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+            >
+              <MoonStar
+                className="w-4 h-4"
+                style={{ color: 'var(--tone-danger)' }}
+              />
+              <span className="kpi-label">Next period</span>
             </div>
             {onInspectMetric && (
-              <button className="btn-icon-sm" onClick={() => onInspectMetric('period')} aria-label="Inspect period">
+              <button
+                className="btn-icon-sm"
+                onClick={() => onInspectMetric('period')}
+                aria-label="Inspect period"
+              >
                 <Info className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
-          <span className="kpi-value" style={{ fontSize: '1.25rem' }}>{formatUtcDateLabel(metrics.nextPeriodIso)}</span>
-          <span className="kpi-helper">{metrics.isOverdue ? 'Window closing' : `In ${metrics.nextPeriodCountdown} days`}</span>
+          <span className="kpi-value" style={{ fontSize: '1.25rem' }}>
+            {formatUtcDateLabel(metrics.nextPeriodIso)}
+          </span>
+          <span className="kpi-helper">
+            {metrics.isOverdue
+              ? Math.abs(metrics.nextPeriodCountdown) + ' days past estimate'
+              : metrics.nextPeriodCountdown === 0
+                ? 'Due today'
+                : `In ${metrics.nextPeriodCountdown} days`}
+          </span>
         </div>
 
         <div className="kpi-card">
-          <div className="kpi-header" style={{ justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <Activity className="w-4 h-4" style={{ color: 'var(--tone-safe)' }} />
-              <span className="kpi-label">Data Quality</span>
+          <div
+            className="kpi-header"
+            style={{ justifyContent: 'space-between' }}
+          >
+            <div
+              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+            >
+              <Activity
+                className="w-4 h-4"
+                style={{ color: 'var(--tone-safe)' }}
+              />
+              <span className="kpi-label">Daily logs</span>
             </div>
             {onInspectMetric && (
-              <button className="btn-icon-sm" onClick={() => onInspectMetric('quality')} aria-label="Inspect data quality">
+              <button
+                className="btn-icon-sm"
+                onClick={() => onInspectMetric('quality')}
+                aria-label="Inspect entries"
+              >
                 <Info className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.25rem' }}>
-            <span className="kpi-value" style={{ color: 'var(--tone-safe)' }}>{qualityScore}</span>
-            <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 600 }}>/100</span>
+          <div
+            style={{ display: 'flex', alignItems: 'baseline', gap: '0.25rem' }}
+          >
+            <span className="kpi-value" style={{ color: 'var(--tone-safe)' }}>
+              {Object.keys(logs).length}
+            </span>
+            <span
+              style={{
+                fontSize: '0.9rem',
+                color: 'var(--text-muted)',
+                fontWeight: 600,
+              }}
+            >
+              {Object.keys(logs).length === 1 ? ' entry' : ' entries'}
+            </span>
           </div>
-          <span className="kpi-helper">Model confidence</span>
+          <span className="kpi-helper">Saved in this profile</span>
         </div>
       </div>
 
@@ -278,9 +361,22 @@ export const PersonalDashboard = memo(function PersonalDashboard({ userProfile, 
         <div className="phase-summary highlight">
           <p className="panel-label">Phase Summary</p>
           <h3 className="panel-title">{metrics.currentPhaseLabel}</h3>
-          <p className="metric-helper">Active cycle mapped using unified chronology. Provides consistent ovulation forecasting, fertile tracking, and period prediction.</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '1rem' }}>
-            <span className="badge">Fertile from Day {metrics.fertileWindowStart}</span>
+          <p className="metric-helper">
+            Estimated fertile window from{' '}
+            {formatUtcDateLabel(metrics.fertileStart)} to{' '}
+            {formatUtcDateLabel(metrics.fertileEnd)}.
+          </p>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '0.4rem',
+              marginTop: '1rem',
+            }}
+          >
+            <span className="badge">
+              Fertile from Day {metrics.fertileWindowStart}
+            </span>
             <span className="badge">Ovulation Day {metrics.ovulationDay}</span>
             <span className="badge">Length {metrics.cycleLength}d</span>
           </div>
@@ -288,15 +384,52 @@ export const PersonalDashboard = memo(function PersonalDashboard({ userProfile, 
 
         <div className="phase-summary">
           <p className="panel-label">Phase Split</p>
-          <div className="progress-container" style={{ marginTop: '0.75rem', gap: '0.85rem', display: 'flex', flexDirection: 'column' }}>
+          <div
+            className="progress-container"
+            style={{
+              marginTop: '0.75rem',
+              gap: '0.85rem',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
             {reportPhaseSplit.map((segment) => (
               <div key={segment.label}>
-                <div className="progress-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="field-label" style={{ fontSize: '0.8125rem' }}>{segment.label}</span>
-                  <span className="field-helper">{segment.value} days</span>
+                <div
+                  className="progress-header"
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <span
+                    className="field-label"
+                    style={{ fontSize: '0.8125rem' }}
+                  >
+                    {segment.label}
+                  </span>
+                  <span className="field-helper">
+                    {segment.value} {segment.value === 1 ? 'day' : 'days'}
+                  </span>
                 </div>
-                <div className="progress-track" style={{ marginTop: '0.35rem', background: 'var(--bg-inset)', height: '6px', borderRadius: '4px', overflow: 'hidden' }}>
-                  <div className={`progress-bar ${segment.tone}`} style={{ height: '100%', width: `${Math.max(8, (segment.value / metrics.cycleLength) * 100)}%` }} />
+                <div
+                  className="progress-track"
+                  style={{
+                    marginTop: '0.35rem',
+                    background: 'var(--bg-inset)',
+                    height: '6px',
+                    borderRadius: '4px',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    className={`progress-bar ${segment.tone}`}
+                    style={{
+                      height: '100%',
+                      width: `${Math.max(0, (segment.value / metrics.cycleLength) * 100)}%`,
+                    }}
+                  />
                 </div>
               </div>
             ))}
@@ -305,170 +438,252 @@ export const PersonalDashboard = memo(function PersonalDashboard({ userProfile, 
 
         <div className="phase-summary highlight">
           <p className="panel-label">Goal Strategy</p>
-          <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', marginBottom: '0.85rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: '0.65rem',
+              alignItems: 'center',
+              marginBottom: '0.85rem',
+            }}
+          >
             <Target className="w-4 h-4 text-accent-primary" />
-            <h3 className="panel-title" style={{ margin: 0, fontSize: '1.15rem' }}>{goal === 'conceive' ? 'Conception Planning' : goal === 'avoid' ? 'Pregnancy Prevention' : 'Neutral Tracking'}</h3>
+            <h3
+              className="panel-title"
+              style={{ margin: 0, fontSize: '1.15rem' }}
+            >
+              {goal === 'conceive'
+                ? 'Conception Planning'
+                : goal === 'avoid'
+                  ? 'Pregnancy Prevention'
+                  : 'Neutral Tracking'}
+            </h3>
           </div>
-          {goal === 'conceive' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div>
-                <p className="field-label">Intercourse Timing</p>
-                <p className="metric-helper">Target intercourse every 1-2 days during the fertile window up to peak day {metrics.ovulationDay}.</p>
-              </div>
-              <div>
-                <p className="field-label">Basal Body Temperature</p>
-                <p className="metric-helper">Track morning BBT. A sustained rise of 0.4°F confirms egg release.</p>
-              </div>
-            </div>
-          )}
-          {goal === 'avoid' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div>
-                <p className="field-label">Abstinence Window</p>
-                <p className="metric-helper">Sperm survives up to 5 days. Use barrier methods from Day {Math.max(1, metrics.fertileWindowStart - 1)} to Day {metrics.fertileWindowEnd + 1}.</p>
-              </div>
-              <div>
-                <p className="field-label">Peak Risk Alert</p>
-                <p className="metric-helper">Ovulation day ({metrics.ovulationDay}) presents the highest probability of conception.</p>
-              </div>
-            </div>
-          )}
-          {goal === 'track' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div>
-                <p className="field-label">Baseline Mapping</p>
-                <p className="metric-helper">Consistent logging of bleeding, mood, and symptoms trains your biological model.</p>
-              </div>
-              <div>
-                <p className="field-label">Cycle Regularity</p>
-                <p className="metric-helper">Track phase variations over time for clinical retrospective analysis.</p>
-              </div>
-            </div>
-          )}
+          <p className="metric-helper">
+            {goal === 'conceive'
+              ? 'Ovulation can shift. Cervical mucus changes and ovulation tests can help refine the estimated timing.'
+              : goal === 'avoid'
+                ? 'Use reliable contraception throughout the cycle. Pregnancy is possible outside the estimated fertile window.'
+                : 'Log symptoms and mood throughout the cycle to compare patterns in History.'}
+          </p>
+          <p className="field-label" style={{ marginTop: '1rem' }}>
+            Cycle length · {metrics.cycleLength} days
+          </p>
+          <p className="metric-helper">
+            Period · {metrics.bleedingDuration} days
+            <br />
+            Luteal phase · {metrics.lutealPhaseLength} days
+          </p>
         </div>
       </div>
-
       {/* Charts Grid */}
       <div className="dashboard-grid">
         {/* Cycle History */}
-        <div className="chart-card">
+        <div className="chart-card" tabIndex={-1} id="chart-0">
           <div className="chart-header">
             <div>
-              <h3 className="chart-title">{hasRealHistory ? 'Cycle History Variance' : 'Cycle Baseline Projection'}</h3>
-              <p className="chart-subtitle">{hasRealHistory ? 'Recorded cycle lengths' : 'Standard 28-day model'}</p>
+              <h3 className="chart-title">
+                {hasRealHistory ? 'Cycle length history' : 'Cycle breakdown'}
+              </h3>
+              <p className="chart-subtitle">
+                {hasRealHistory
+                  ? 'Recorded cycle lengths'
+                  : 'Estimated days by phase · add an earlier start for history'}
+              </p>
             </div>
           </div>
           <div className="chart-wrapper">
             {hasRealHistory ? (
               <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={historyData} margin={{ top: 10, right: 10, left: -20, bottom: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
-                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} dy={8} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} domain={[0, 'auto']} />
-                  <RechartsTooltip content={<CustomTooltip />} />
+                <BarChart
+                  data={historyData}
+                  margin={{ top: 10, right: 10, left: -20, bottom: 10 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="var(--border-subtle)"
+                  />
+                  <XAxis
+                    dataKey="month"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                    dy={8}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                    domain={[0, 'auto']}
+                  />
+                  <RechartsTooltip
+                    contentStyle={{
+                      background: 'var(--bg-card)',
+                      borderRadius: 12,
+                    }}
+                  />
                   <Bar dataKey="length" radius={[4, 4, 0, 0]} maxBarSize={36}>
                     {historyData.map((_entry, index) => (
-                      <Cell 
-                        key={`cell-${index}`} 
-                        fill={index === historyData.length - 1 ? 'var(--accent-solid)' : 'var(--border-subtle)'} 
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={
+                          index === historyData.length - 1
+                            ? 'var(--accent-solid)'
+                            : '#d47991'
+                        }
                       />
                     ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '280px', padding: '1.5rem', textAlign: 'center' }}>
-                <CalendarDays className="w-10 h-10" style={{ color: 'var(--border-subtle)', marginBottom: '0.75rem' }} />
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', maxWidth: '280px', lineHeight: 1.5 }}>
-                  Log past period dates in your Clinical Profile to generate variance graphs.
-                </p>
-              </div>
+              <PhaseRing
+                segments={reportPhaseSplit}
+                length={metrics.cycleLength}
+              />
             )}
           </div>
         </div>
-
-        {/* Symptom Radar */}
-        <div className="chart-card">
+        <section className="chart-card" id="chart-1" tabIndex={-1}>
           <div className="chart-header">
             <div>
               <h3 className="chart-title">Symptom Frequency</h3>
-              <p className="chart-subtitle">Commonly logged symptoms</p>
+              <p className="chart-subtitle">Based on saved daily entries</p>
             </div>
           </div>
-          <div className="chart-wrapper">
-            <ResponsiveContainer width="100%" height={280}>
-              <RadarChart cx="50%" cy="50%" outerRadius="65%" data={mockSymptoms}>
-                <PolarGrid stroke="var(--border-subtle)" />
-                <PolarAngleAxis dataKey="subject" tick={{ fill: 'var(--text-main)', fontSize: 11 }} />
-                <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
-                <RechartsTooltip content={<CustomTooltip />} />
-                <Radar
-                  name="Frequency"
-                  dataKey="frequency"
-                  stroke="#10b981"
-                  fill="#10b981"
-                  fillOpacity={0.35}
-                />
-              </RadarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Anatomy & Systems Tracker */}
-        <div className="chart-card">
+          <SymptomChart entries={Object.values(logs)} />
+        </section>
+        <section
+          className="chart-card chart-card-full system-browser"
+          id="chart-2"
+          tabIndex={-1}
+        >
           <div className="chart-header">
             <div>
-              <h3 className="chart-title">Anatomy & Systems</h3>
-              <p className="chart-subtitle">Active bodily phase response</p>
+              <h3 className="chart-title">Anatomy &amp; Systems</h3>
+              <p className="chart-subtitle">
+                Explore common changes by phase. Select a body system for
+                details.
+              </p>
             </div>
           </div>
-          <div className="chart-wrapper" style={{ padding: '0 0.5rem', height: '280px', overflowY: 'auto' }}>
-            <SystemAnatomyTracker 
-              metrics={metrics}
-              overridePhase={hoveredPhase || undefined}
-            />
+          <div className="chart-tabs">
+            {[
+              ['menstruation', 'Menstrual'],
+              ['follicular', 'Follicular'],
+              ['ovulation', 'Ovulation'],
+              ['luteal', 'Luteal'],
+            ].map(([key, title]) => (
+              <button
+                key={key}
+                aria-pressed={key === resolvedPhase}
+                onClick={() => setSystemPhase(key)}
+              >
+                {title}
+              </button>
+            ))}
           </div>
-        </div>
-
+          <SystemAnatomyTracker
+            key={resolvedPhase}
+            metrics={metrics}
+            overridePhase={resolvedPhase}
+          />
+        </section>
         {/* Hormonal Area Chart */}
-        <div className="chart-card chart-card-full">
+        <div className="chart-card chart-card-full" id="chart-3" tabIndex={-1}>
           <div className="chart-header">
             <div>
               <h3 className="chart-title">Hormonal Profile Simulation</h3>
-              <p className="chart-subtitle">Estimated hormone levels across an active menstrual cycle</p>
+              <p className="chart-subtitle">
+                Illustrative pattern in relative units. These curves do not
+                measure your hormone levels.
+              </p>
             </div>
           </div>
           <div className="chart-wrapper" style={{ minHeight: '320px' }}>
             <ResponsiveContainer width="100%" height={320}>
-              <AreaChart 
-                data={activeHormoneData as any[]} 
+              <AreaChart
+                data={activeHormoneData}
                 margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
                 onMouseMove={handleHormoneMouseMove}
                 onMouseLeave={handleHormoneMouseLeave}
               >
                 <defs>
-                  <linearGradient id="colorEstrogen" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.5}/>
-                    <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.02}/>
+                  <linearGradient
+                    id="colorEstrogen"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.5} />
+                    <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.02} />
                   </linearGradient>
-                  <linearGradient id="colorProgesterone" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#c026d3" stopOpacity={0.5}/>
-                    <stop offset="95%" stopColor="#c026d3" stopOpacity={0.02}/>
+                  <linearGradient
+                    id="colorProgesterone"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="5%" stopColor="#c026d3" stopOpacity={0.5} />
+                    <stop offset="95%" stopColor="#c026d3" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} dy={8} minTickGap={24} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
-                <RechartsTooltip content={<CustomTooltip />} />
-                <Legend verticalAlign="top" height={36} wrapperStyle={{ fontWeight: 600, fontSize: '0.8125rem' }}/>
-                <Area type="monotone" dataKey="Estrogen" stroke="#0ea5e9" strokeWidth={2.5} fillOpacity={1} fill="url(#colorEstrogen)" activeDot={{ r: 5, strokeWidth: 0, fill: '#0ea5e9' }} />
-                <Area type="monotone" dataKey="Progesterone" stroke="#c026d3" strokeWidth={2.5} fillOpacity={1} fill="url(#colorProgesterone)" activeDot={{ r: 5, strokeWidth: 0, fill: '#c026d3' }} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="var(--border-subtle)"
+                />
+                <XAxis
+                  dataKey="day"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                  dy={8}
+                  minTickGap={24}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                />
+                <RechartsTooltip
+                  formatter={(value) => Math.round(Number(value))}
+                  contentStyle={{
+                    fontSize: 13,
+                    background: 'var(--bg-card)',
+                    borderRadius: 12,
+                  }}
+                />
+                <Legend
+                  verticalAlign="top"
+                  height={36}
+                  wrapperStyle={{ fontWeight: 600, fontSize: '0.8125rem' }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="Estrogen"
+                  stroke="#0ea5e9"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#colorEstrogen)"
+                  activeDot={{ r: 5, strokeWidth: 0, fill: '#0ea5e9' }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="Progesterone"
+                  stroke="#c026d3"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#colorProgesterone)"
+                  activeDot={{ r: 5, strokeWidth: 0, fill: '#c026d3' }}
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
-
       </div>
     </div>
-  );
-});
+  )
+})

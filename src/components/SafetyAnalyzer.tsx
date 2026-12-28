@@ -1,288 +1,413 @@
-import { useRef } from 'react'
-import gsap from 'gsap'
-import { useGSAP } from '@gsap/react'
-import { ArrowRightLeft, Settings2 } from 'lucide-react'
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine } from 'recharts'
-import { useMemo } from 'react'
-import type { CaseStudyResult } from '../types'
-import { buildCaseStudyResult, clampNumber, formatUtcDateLabel } from '../utils/calculator'
+import {
+  CalendarDays,
+  ArrowRight,
+  Activity,
+  SlidersHorizontal,
+  ShieldCheck,
+} from 'lucide-react'
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  CartesianGrid,
+  ReferenceLine,
+  ReferenceArea,
+  ResponsiveContainer,
+  Tooltip,
+} from 'recharts'
 import { DateTriplet } from './DateTriplet'
+import {
+  dayInfo,
+  addUtcDays,
+  diffUtcDays,
+  formatUtcDateLabel as label,
+  type Metrics,
+} from '../utils/calculator'
+import { hormoneIllustration } from '../utils/hormones'
+import { useAppStore } from '../store'
 import './SafetyAnalyzer.css'
 
-interface SafetyAnalyzerProps {
-  lastPeriodDate: string
-  onLastPeriodDateChange: (date: string) => void
-  cycleLength: number
-  onCycleLengthChange: (length: number) => void
-  lutealPhaseLength: number
-  onLutealPhaseLengthChange: (length: number) => void
-  lastIntercourseDate: string
-  onLastIntercourseDateChange: (date: string) => void
-  onExport: (result: CaseStudyResult) => void
-}
-
-const toneClasses = {
-  neutral: 'tone-neutral',
-  info: 'tone-info',
-  warning: 'tone-warning',
-  danger: 'tone-danger',
-  success: 'tone-success',
-} as const
-
-const riskStyles: Record<'elevated' | 'low' | 'negligible', string> = {
-  elevated: 'risk-elevated',
-  low: 'risk-low',
-  negligible: 'risk-negligible',
-}
-
 export function SafetyAnalyzer({
-  lastPeriodDate,
-  onLastPeriodDateChange,
-  cycleLength,
-  onCycleLengthChange,
-  lutealPhaseLength,
-  onLutealPhaseLengthChange,
-  lastIntercourseDate,
-  onLastIntercourseDateChange,
-  onExport,
-}: SafetyAnalyzerProps) {
-
-  const result = useMemo(
-    () =>
-      buildCaseStudyResult({
-        lastPeriodDate,
-        intercourseDate: lastIntercourseDate,
-        cycleLength,
-        lutealPhaseLength,
-      }),
-    [lastPeriodDate, lastIntercourseDate, cycleLength, lutealPhaseLength],
-  )
-
-  const listRef = useRef<HTMLDivElement>(null);
-
-  useGSAP(() => {
-    const isMobile = window.innerWidth < 768;
-    if (listRef.current && listRef.current.querySelectorAll('.timeline-item').length > 0) {
-      gsap.fromTo('.timeline-item',
-        { opacity: 0, y: isMobile ? 15 : 8 },
-        { opacity: 1, y: 0, duration: 0.4, stagger: 0.05, ease: 'power2.out', willChange: 'opacity, transform' }
-      );
-    }
-  }, { scope: listRef, dependencies: [result] });
-
-  const chartData = useMemo(() => {
-    const data = [];
-    for (let i = 1; i <= cycleLength; i++) {
-      let riskVal = 0;
-      if (i >= result.fertileWindowStart && i <= result.fertileWindowEnd) {
-        riskVal = i === result.ovulationDay ? 100 : 75; // Peak at ovulation
-        if (i < result.ovulationDay) {
-          riskVal = 40 + ((i - result.fertileWindowStart) / (result.ovulationDay - result.fertileWindowStart)) * 60;
-        } else {
-          riskVal = 100 - ((i - result.ovulationDay) / (result.fertileWindowEnd - result.ovulationDay + 1)) * 60;
-        }
-      } else if (i === result.fertileWindowStart - 1 || i === result.fertileWindowEnd + 1) {
-        riskVal = 15;
-      } else if (i >= result.fertileWindowStart - 3 && i < result.fertileWindowStart - 1) {
-        riskVal = 5;
-      }
-      data.push({
-        day: i,
-        Risk: Math.round(riskVal)
-      });
-    }
-    return data;
-  }, [cycleLength, result]);
-
+  metrics: m,
+  date,
+  change,
+  edit,
+  report,
+}: {
+  metrics: Metrics
+  date: string
+  change: (date: string) => void
+  edit: () => void
+  report: () => void
+}) {
+  const past = useAppStore((s) => s.pastPeriodDates)
+  const info = dayInfo(date, m, past)
+  const start = info ? addUtcDays(date, 1 - info.day) : m.lastPeriodDate
+  const end =
+    [...past, m.lastPeriodDate].find((d) => d > start) ?? m.nextPeriodIso
+  const length = diffUtcDays(end, start)
+  const peak = length - m.lutealPhaseLength
+  const windowStart = Math.max(1, peak - 5)
+  const windowEnd = peak + 1
+  const dayDate = (day: number) => addUtcDays(start, day - 1)
+  const short = (day: number) =>
+    label(dayDate(day), { day: 'numeric', month: 'short' })
+  const timeline = [
+    ['Period start', 1],
+    ['Fertile window opens', windowStart],
+    ['Estimated ovulation', peak],
+    ['Fertile window closes', windowEnd],
+    ['Intercourse', info?.day ?? 0],
+    [
+      start === m.lastPeriodDate
+        ? 'Estimated next period'
+        : 'Next recorded start',
+      length + 1,
+    ],
+  ] as [string, number][]
+  const dates = [...past, m.lastPeriodDate].sort()
+  const intervals = dates
+    .slice(0, -1)
+    .map((d, i) => ({ start: d, length: diffUtcDays(dates[i + 1], d) }))
+    .filter((c) => c.length >= 21 && c.length <= 40)
+    .slice(-4)
+    .reverse()
+  const longest = Math.max(m.cycleLength, ...intervals.map((c) => c.length))
+  const valid = info && date <= m.todayIso && info.phase !== 'Phase unknown'
   return (
-    <section className="analyzer-grid">
-
-      <div className="glass-card analyzer-panel">
-
-        <div className="controls-grid" style={{ marginTop: '0' }}>
-          <DateTriplet
-            label="Last period date"
-            value={lastPeriodDate}
-            onChange={onLastPeriodDateChange}
-            helper="Baseline for all calculations"
-          />
-          <DateTriplet
-            label="Last intercourse date"
-            value={lastIntercourseDate}
-            onChange={onLastIntercourseDateChange}
-            helper="Risk level relative to this date"
-          />
-          <RangeField
-            label="Cycle length"
-            value={cycleLength}
-            min={21}
-            max={40}
-            onChange={onCycleLengthChange}
-            unit="days"
-          />
-          <RangeField
-            label="Luteal phase"
-            value={lutealPhaseLength}
-            min={10}
-            max={18}
-            onChange={onLutealPhaseLengthChange}
-            unit="days"
-          />
+    <div className="safety">
+      <section className="sheet safety-inputs">
+        <div>
+          <h2>Safety center</h2>
+          <p>Compare a date with the estimated fertile window.</p>
         </div>
-
-        <div className={`risk-badge-pill ${riskStyles[result.riskLevel]}`}>
-          <div className="risk-pill-label" style={{ marginBottom: '0.25rem', opacity: 0.7 }}>SAFETY RISK ASSESSMENT</div>
-          <div className="risk-pill-value">{result.riskLabel}</div>
-          <p className="risk-pill-desc">Based on current inputs, the theoretical risk of fertilization is {result.riskLevel}.</p>
-        </div>
-
-        <div className="summary-box">
-          <div className="summary-inner" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-            <div style={{ marginBottom: '1rem' }}>
-              <p className="summary-title" style={{ marginBottom: '0.5rem' }}>Timeline summary</p>
-              <p className="summary-value" style={{ lineHeight: 1.6, display: 'block' }}>{result.summary}</p>
-            </div>
-            
-            <div style={{ width: '100%', height: '200px', minWidth: 0, minHeight: 0, marginBottom: '20px' }}>
-              <ResponsiveContainer width="100%" height={200}>
-                <AreaChart data={chartData} margin={{ top: 20, right: 10, left: -25, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorRisk" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={result.riskLevel === 'elevated' ? '#ef4444' : result.riskLevel === 'low' ? '#f59e0b' : '#10b981'} stopOpacity={0.6}/>
-                      <stop offset="95%" stopColor={result.riskLevel === 'elevated' ? '#ef4444' : result.riskLevel === 'low' ? '#f59e0b' : '#10b981'} stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(150,150,150,0.15)" vertical={false} />
-                  <XAxis dataKey="day" stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `Day ${val}`} />
-                  <YAxis stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `${val}%`} />
-                  <RechartsTooltip 
-                    contentStyle={{ backgroundColor: 'var(--panel-bg)', borderColor: 'var(--border-subtle)', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                    itemStyle={{ color: 'var(--text-strong)', fontWeight: 600 }}
-                    labelStyle={{ color: 'var(--text-muted)', marginBottom: '0.25rem' }}
-                  />
-                  <Area type="monotone" dataKey="Risk" name="Risk Level" stroke={result.riskLevel === 'elevated' ? '#ef4444' : result.riskLevel === 'low' ? '#f59e0b' : '#10b981'} strokeWidth={3} fillOpacity={1} fill="url(#colorRisk)" />
-                  <ReferenceLine x={result.intercourseCycleDay} stroke="var(--text-strong)" strokeWidth={2} strokeDasharray="4 4" label={{ position: 'top', value: 'Intercourse', fill: 'var(--text-strong)', fontSize: 12, fontWeight: 600 }} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
-              <button
-                type="button"
-                onClick={() => onExport(result)}
-                className="btn btn-primary"
-              >
-                <ArrowRightLeft size={18} />
-                Generate Report
+        <DateTriplet
+          label="Date of intercourse"
+          value={date}
+          onChange={change}
+        />
+        <button className="btn btn-outline" onClick={edit}>
+          <SlidersHorizontal size={16} /> Edit cycle
+        </button>
+      </section>
+      {valid ? (
+        <>
+          <section className="sheet comparison">
+            <div className="row">
+              <div>
+                <span className="panel-label">
+                  Cycle day {info.day} · {label(date)}
+                </span>
+                <h2>
+                  {info.fertile ? 'Inside' : 'Outside'} the estimated window
+                </h2>
+              </div>
+              <button className="btn btn-primary" onClick={report}>
+                Include in report <ArrowRight size={16} />
               </button>
             </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="glass-card analyzer-panel">
-        <div className="analyzer-header" style={{ alignItems: 'flex-start', borderBottom: 'none', paddingBottom: 0, marginBottom: '1.5rem' }}>
-          <div className="analyzer-title-wrap">
-            <h3 className="analyzer-title" style={{ fontSize: '1.25rem' }}>Biological Timeline</h3>
-            <p className="analyzer-subtitle" style={{ letterSpacing: 'normal', textTransform: 'none', fontSize: '0.9rem', color: 'var(--text-strong)', marginTop: '0.25rem' }}>
-              Step-by-step assessment
+            <p>
+              Ovulation can shift. Pregnancy is possible outside this window.
+              Calendar dates cannot determine your individual risk.
             </p>
-          </div>
-          <div className="confidence-badge">
-            Confidence {Math.round(result.confidence * 100)}%
-          </div>
-        </div>
-
-        <div className="timeline-list" ref={listRef}>
-          {result.timeline.map((item, index) => (
-            <article
-              key={item.title}
-              className="timeline-item"
-            >
-              <div className="timeline-item-header">
-                <div>
-                  <p className="timeline-step">
-                    {index + 1}. {item.title}
-                  </p>
-                  <p className="timeline-date">{formatUtcDateLabel(item.dateIso)}</p>
-                  <p className="timeline-day">Cycle day {item.cycleDay}</p>
+            <div className="comparison-grid">
+              <div>
+                <div className="chart-heading">
+                  <CalendarDays size={18} />
+                  Cycle timeline
                 </div>
-                <span className={`timeline-tone ${toneClasses[item.tone]}`}>
-                  {item.tone}
+                <div
+                  className="day-strip"
+                  role="img"
+                  aria-label={
+                    'Cycle of ' +
+                    length +
+                    ' days. Estimated fertile days ' +
+                    windowStart +
+                    ' to ' +
+                    windowEnd +
+                    '. Selected day ' +
+                    info.day
+                  }
+                >
+                  {Array.from({ length }, (_, i) => (
+                    <span
+                      key={i}
+                      data-period={i < m.bleedingDuration}
+                      data-window={i + 1 >= windowStart && i + 1 <= windowEnd}
+                      data-selected={i + 1 === info.day}
+                      data-peak={i + 1 === peak}
+                      title={label(dayDate(i + 1))}
+                    />
+                  ))}
+                </div>
+                <div className="strip-axis">
+                  <span>{short(1)}</span>
+                  <span>{short(length)}</span>
+                </div>
+                <div className="timing-key">
+                  {[
+                    ['Period', 'rose'],
+                    ['Fertile window', 'amber'],
+                    ['Ovulation', 'violet'],
+                    ['Selected date', 'ink'],
+                  ].map(([name, tone]) => (
+                    <span key={name}>
+                      <i className={tone} />
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="comparison-facts">
+                <div>
+                  Fertile window
+                  <strong>
+                    {short(windowStart)} – {short(windowEnd)}
+                  </strong>
+                </div>
+                <div>
+                  Estimated ovulation
+                  <strong>
+                    {short(peak)} · Day {peak}
+                  </strong>
+                </div>
+                <div>
+                  Cycle length<strong>{length} days</strong>
+                </div>
+                <div>
+                  Luteal phase<strong>{m.lutealPhaseLength} days</strong>
+                </div>
+              </div>
+            </div>
+          </section>
+          <div className="safety-graphs">
+            <section className="sheet">
+              <div className="chart-heading">
+                <Activity size={19} />
+                Hormones across the cycle
+              </div>
+              <p>
+                Illustrative curves with your selected date and estimated
+                fertile window marked.
+              </p>
+              <div className="timing-key">
+                <span>
+                  <i className="rose" />
+                  Estrogen
+                </span>
+                <span>
+                  <i className="violet" />
+                  Progesterone
                 </span>
               </div>
-              <p className="timeline-detail">{item.detail}</p>
-            </article>
-          ))}
-        </div>
-
-        <div className="model-inputs">
-          <div className="model-inputs-title">
-            <Settings2 className="analyzer-icon" />
-            Model inputs
+              <ResponsiveContainer width="100%" height={222}>
+                <AreaChart
+                  data={hormoneIllustration({
+                    cycleLength: length,
+                    ovulationDay: peak,
+                  })}
+                  margin={{ top: 20, right: 12, left: 12, bottom: 4 }}
+                >
+                  <defs>
+                    {['#de4967', '#8464cb'].map((color, i) => (
+                      <linearGradient
+                        key={color}
+                        id={'safe' + i}
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor={color}
+                          stopOpacity={0.38}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor={color}
+                          stopOpacity={0.02}
+                        />
+                      </linearGradient>
+                    ))}
+                  </defs>
+                  <CartesianGrid
+                    stroke="var(--border-subtle)"
+                    vertical={false}
+                    strokeDasharray="4 4"
+                  />
+                  <XAxis
+                    type="number"
+                    dataKey="dayIndex"
+                    domain={[1, length]}
+                    ticks={[
+                      1,
+                      Math.round(length * 0.25),
+                      Math.round(length / 2),
+                      Math.round(length * 0.75),
+                      length,
+                    ]}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
+                  />
+                  <ReferenceArea
+                    x1={windowStart}
+                    x2={windowEnd}
+                    fill="#eca734"
+                    fillOpacity={0.14}
+                  />
+                  <ReferenceLine
+                    x={peak}
+                    stroke="#8464cb"
+                    strokeDasharray="4 3"
+                  />
+                  <ReferenceLine
+                    x={info.day}
+                    stroke="var(--text-strong)"
+                    strokeWidth={1.8}
+                  />
+                  <Tooltip
+                    content={({ active, label: day }) =>
+                      active && day ? (
+                        <div className="cycle-tip">
+                          {short(Number(day))} · Day {day}
+                          <br />
+                          {Number(day) === peak
+                            ? 'Estimated ovulation'
+                            : Number(day) >= windowStart &&
+                                Number(day) <= windowEnd
+                              ? 'Estimated fertile window'
+                              : 'Outside estimated window'}
+                        </div>
+                      ) : null
+                    }
+                  />
+                  {['Estrogen', 'Progesterone'].map((key, i) => (
+                    <Area
+                      key={key}
+                      dataKey={key}
+                      type="monotone"
+                      stroke={i ? '#8464cb' : '#de4967'}
+                      strokeWidth={2.5}
+                      fill={'url(#safe' + i + ')'}
+                      isAnimationActive={false}
+                    />
+                  ))}
+                </AreaChart>
+              </ResponsiveContainer>
+              <small>
+                Horizontal axis shows cycle days. Relative curves are
+                educational and do not measure hormone levels or pregnancy
+                probability.
+              </small>
+            </section>
+            <section className="sheet">
+              <div className="chart-heading">
+                <CalendarDays size={18} />
+                Biological timeline
+              </div>
+              <ol className="timing-list">
+                {timeline
+                  .sort((a, b) => a[1] - b[1])
+                  .map(([name, day]) => (
+                    <li
+                      key={name}
+                      className={name === 'Intercourse' ? 'selected' : ''}
+                    >
+                      <span>{name}</span>
+                      <strong>{short(day)}</strong>
+                    </li>
+                  ))}
+              </ol>
+              <small>
+                {start === m.lastPeriodDate
+                  ? 'Based on your current cycle settings.'
+                  : 'Based on the interval between recorded periods.'}
+              </small>
+            </section>
           </div>
-          <dl className="model-inputs-grid">
-            <Metric label="Ovulation day" value={`Day ${result.ovulationDay}`} />
-            <Metric label="Fertile window" value={`Day ${result.fertileWindowStart} - ${result.fertileWindowEnd}`} />
-            <Metric label="Intercourse day" value={`Day ${result.intercourseCycleDay}`} />
-            <Metric label="Days before ovulation" value={`${result.daysBeforeOvulation} days`} />
-          </dl>
+        </>
+      ) : (
+        <section className="sheet">
+          <h2>No estimate for this date</h2>
+          <p>
+            Choose a date in a recorded cycle of 21–40 days. Estimates pause
+            when the next period is due.
+          </p>
+          <button
+            className="btn btn-outline"
+            onClick={() => change(m.lastPeriodDate)}
+          >
+            View last recorded start
+          </button>
+        </section>
+      )}
+      {intervals.length > 0 && (
+        <section className="sheet">
+          <div className="chart-heading">
+            <Activity size={18} />
+            Windows across cycles
+          </div>
+          <p>
+            Compare the latest recorded intervals of 21–40 days, aligned by
+            cycle day. Window estimates use your current luteal phase setting.
+          </p>
+          <div className="cycle-comparison">
+            {intervals.map((c) => {
+              const ov = c.length - m.lutealPhaseLength
+              return (
+                <div key={c.start}>
+                  <strong>{label(c.start)}</strong>
+                  <div
+                    className="day-strip"
+                    role="img"
+                    aria-label={
+                      c.length + ' days, estimated ovulation day ' + ov
+                    }
+                  >
+                    {Array.from({ length: longest }, (_, i) => (
+                      <span
+                        key={i}
+                        data-blank={i >= c.length}
+                        data-period={i < m.bleedingDuration}
+                        data-window={i + 1 >= ov - 5 && i + 1 <= ov + 1}
+                        data-peak={i + 1 === ov}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          <div className="timing-key">
+            <span>
+              <i className="rose" />
+              Period
+            </span>
+            <span>
+              <i className="amber" />
+              Fertile window
+            </span>
+            <span>
+              <i className="violet" />
+              Ovulation
+            </span>
+          </div>
+        </section>
+      )}
+      <aside className="sheet safety-note">
+        <ShieldCheck size={22} />
+        <div>
+          <strong>Time-sensitive guidance</strong>
+          <p>
+            If you had unprotected sex within the last five days and want to
+            avoid pregnancy, ask a pharmacist or clinician about emergency
+            contraception as soon as possible.
+          </p>
         </div>
-      </div>
-    </section>
-  )
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="input-metric">
-      <dt className="input-metric-label">{label}</dt>
-      <dd className="input-metric-value">{value}</dd>
+      </aside>
     </div>
-  )
-}
-
-function RangeField({
-  label,
-  value,
-  min,
-  max,
-  unit,
-  onChange,
-}: {
-  label: string
-  value: number
-  min: number
-  max: number
-  unit: string
-  onChange: (value: number) => void
-}) {
-  const percent = ((value - min) / (max - min)) * 100;
-  return (
-    <label className="control-field">
-      <div className="range-header">
-        <span className="control-label">{label}</span>
-        <span className="slider-value-badge">
-          {value} {unit}
-        </span>
-      </div>
-      <div className="slider-track-wrapper">
-        <div className="slider-track-bg">
-          <div className="slider-track-fill" style={{ width: `${percent}%` }} />
-        </div>
-        <input
-          type="range"
-          className="slider-input"
-          min={min}
-          max={max}
-          value={value}
-          onChange={(event) => onChange(clampNumber(Number(event.target.value), min, max))}
-        />
-      </div>
-      <div className="slider-range-labels">
-        <span>{min} {unit}</span>
-        <span>{max}</span>
-      </div>
-    </label>
   )
 }

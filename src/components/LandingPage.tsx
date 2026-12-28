@@ -5,7 +5,7 @@ import {
   Brain,
   Activity,
   Download,
-  Heart,
+
   ShieldAlert,
   Users,
   CalendarDays,
@@ -20,8 +20,8 @@ import {
 } from 'lucide-react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { CinematicPreloader } from './CinematicPreloader';
-import { useAppStore } from '../store';
+
+
 import auraLogo from '../assets/icon-color.png';
 import BioAuraVisualizer from './BioAuraVisualizer';
 import './LandingPage.css';
@@ -52,12 +52,10 @@ function AnimatedValue({ value, suffix = '' }: { value: number; suffix?: string 
 
 export function LandingPage({ onGoToApp }: LandingPageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
-  const themeMode = useAppStore(state => state.themeMode);
   const [activeTab, setActiveTab] = useState<'mission' | 'features' | 'guide'>('mission');
 
   useGSAP(() => {
-    if (!ready) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const master = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
     // Initial App Load Animations matching App.tsx
@@ -95,7 +93,7 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
       ease: 'sine.inOut'
     });
 
-  }, { scope: containerRef, dependencies: [ready] });
+  }, { scope: containerRef, dependencies: [] });
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -103,15 +101,6 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
-
-  if (!ready) {
-    return (
-      <CinematicPreloader
-        onComplete={() => setReady(true)}
-        themeMode={themeMode}
-      />
-    );
-  }
 
   return (
     <div className="app-wrapper lp-wrapper" ref={containerRef}>
@@ -178,17 +167,17 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
             <div className="glass-card panel lp-hover-card" id="mission">
               <div className="panel-header">
                 <div>
-                  <h2 className="panel-title" style={{ fontSize: '1.25rem' }}>Clinical Profile</h2>
+                  <h2 className="panel-title" style={{ fontSize: '1.25rem' }}>Cycle journal</h2>
                 </div>
                 <Lock className="w-5 h-5 text-accent-primary" style={{ color: 'var(--accent-primary)' }} />
               </div>
 
               <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                 <div className="sidebar-section">
-                  <p className="panel-label" style={{ marginBottom: '0.35rem' }}>Platform Philosophy</p>
-                  <h3 className="panel-title" style={{ fontSize: '1.05rem', lineHeight: 1.3, marginBottom: '0.5rem' }}>100% Private & Local</h3>
+                  <p className="panel-label" style={{ marginBottom: '0.35rem' }}>Your records</p>
+                  <h3 className="panel-title" style={{ fontSize: '1.05rem', lineHeight: 1.3, marginBottom: '0.5rem' }}>Saved in this browser</h3>
                   <p className="metric-helper" style={{ lineHeight: 1.6 }}>
-                    No cloud. No trackers. No subscriptions. AuraFemme runs entirely on your device, ensuring your reproductive data never leaves your control.
+                    Profiles and backups are unencrypted. Anyone using this browser can open your profiles.
                   </p>
                 </div>
                 
@@ -223,27 +212,9 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
               </div>
               <div className="panel-body">
                 <p className="metric-helper" style={{ lineHeight: 1.6 }}>
-                  AuraFemme is for women who demand total control over their health data. Those who want clinical-grade insights — fertile window predictions, luteal phase analysis, symptom tracking — without sacrificing digital privacy or paying subscription fees.
+                  Track your own cycle or manage a separate profile for someone else. Switch between them in Settings.
                 </p>
               </div>
-            </div>
-
-            {/* Quote Card */}
-            <div className="glass-card panel lp-hover-card" style={{ padding: '1.5rem' }}>
-              <p style={{ color: 'var(--accent-primary)', fontSize: '1.25rem', lineHeight: 1, margin: '0 0 0.5rem 0', fontFamily: 'serif', fontStyle: 'italic', fontWeight: 'bold' }}>
-                "
-              </p>
-              <p style={{ color: 'var(--text-strong)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '1rem', fontWeight: 500 }}>
-                Finally, an app that respects my privacy and actually understands my body.
-              </p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.15rem', marginBottom: '0.5rem' }}>
-                {[1, 2, 3, 4, 5].map((_, i) => (
-                  <svg key={i} style={{ width: '12px', height: '12px' }} viewBox="0 0 24 24" fill="var(--accent-primary)">
-                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                  </svg>
-                ))}
-              </div>
-              <p className="metric-helper" style={{ margin: 0, fontSize: '0.8rem' }}>– Verified User</p>
             </div>
 
             {/* Feature Bullets Card */}
@@ -253,7 +224,7 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
                   { label: 'Works Offline', icon: <CloudOff className="w-5 h-5" /> },
                   { label: 'On-Device Processing', icon: <Cpu className="w-5 h-5" /> },
                   { label: 'No Cloud Sync', icon: <ServerOff className="w-5 h-5" /> },
-                  { label: 'Open Source', icon: <Code2 className="w-5 h-5" /> }
+                  { label: 'JSON backup', icon: <Code2 className="w-5 h-5" /> }
                 ].map((item, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '1rem', color: 'var(--text-strong)', fontWeight: 500 }}>
                     <div style={{ color: 'var(--accent-primary)', opacity: 0.8 }}>{item.icon}</div>
@@ -279,12 +250,12 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
                 Your body. <span className="text-gradient">Your data.</span>
               </h1>
               <p className="lp-hero-subtitle">
-                "A clinical-grade menstrual health dashboard built on absolute privacy. Just powerful biological intelligence running entirely on your device."
+                Record your period, compare symptoms across cycles and see your estimated fertile window. Calendar estimates cannot confirm ovulation or prevent pregnancy.
               </p>
               <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
                 <div className="clinical-badge badge-green">
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Clinical math online</span>
+                  <span>Cycle estimates</span>
                 </div>
                 <div className="clinical-badge badge-green" style={{ background: 'var(--bg-panel)' }}>
                   <Shield className="w-4 h-4" />
@@ -315,14 +286,14 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
                 <div>
                   <p className="metric-label">Cycle Intelligence</p>
                   <p className="metric-value"><AnimatedValue value={28} /> days</p>
-                  <p className="metric-helper">Phase-by-phase mapping</p>
+                  <p className="metric-helper">Example cycle length</p>
                 </div>
                 <div className="metric-icon"><Activity size={20} /></div>
               </div>
               <div className="metric-card lp-hover-card">
                 <div>
                   <p className="metric-label">Architecture</p>
-                  <p className="metric-value">Zero-Knowledge</p>
+                  <p className="metric-value">Local</p>
                   <p className="metric-helper">Data never leaves your device</p>
                 </div>
                 <div className="metric-icon"><Lock size={20} /></div>
@@ -335,12 +306,12 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
                 <div style={{ padding: '2.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', justifyContent: 'center' }}>
                   <div>
                     <p className="panel-label" style={{ marginBottom: '0.5rem' }}>Local-First Architecture</p>
-                    <h3 className="panel-title" style={{ fontSize: '1.75rem', marginTop: '0.25rem', marginBottom: '0.75rem' }}>Zero-Knowledge Data Core</h3>
-                    <p className="metric-helper" style={{ fontSize: '0.95rem' }}>Your data stays with you. Always.</p>
+                    <h3 className="panel-title" style={{ fontSize: '1.75rem', marginTop: '0.25rem', marginBottom: '0.75rem' }}>Your profile and backups</h3>
+                    <p className="metric-helper" style={{ fontSize: '0.95rem' }}>Download a backup before you clear browser data.</p>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     {[
-                      'End-to-end encryption',
+                      'JSON backups',
                       'No telemetry collection',
                       'No data sharing',
                       '100% local processing'
@@ -354,7 +325,7 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
                 </div>
                 <div className="lp-3d-float" style={{ width: '100%', minHeight: '350px', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
                   <BioAuraVisualizer 
-                    phase="menstruation"
+                    phase="ovulation"
                     cycleDay={14}
                     cycleLength={28}
                   />
@@ -373,9 +344,9 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
               <div className="panel-body lp-features-grid">
                 {[
                   { icon: <CalendarDays size={18} />, title: 'Cycle Intelligence', desc: 'Unified chronology mapping across all four hormonal phases.' },
-                  { icon: <Brain size={18} />, title: 'Clinical Precision', desc: 'Algorithms adapt to your baseline, analyzing luteal phase lengths.' },
-                  { icon: <Activity size={18} />, title: 'Symptom Tracking', desc: 'Log daily symptoms, BBT, and cervical mucus instantly.' },
-                  { icon: <FileText size={18} />, title: 'PDF Reports', desc: 'Generate clinical reports to share securely with your OBGYN.' },
+                  { icon: <Brain size={18} />, title: 'Cycle settings', desc: 'Algorithms adapt to your baseline, analyzing luteal phase lengths.' },
+                  { icon: <Activity size={18} />, title: 'Symptom Tracking', desc: 'Log symptoms, mood and notes for each day.' },
+                  { icon: <FileText size={18} />, title: 'PDF Reports', desc: 'Choose which entries to include in a PDF for your appointment.' },
                   { icon: <Download size={18} />, title: 'Data Export', desc: 'Export your profile to raw JSON. Never be locked in.' },
                   { icon: <Zap size={18} />, title: 'Instant Access', desc: 'No accounts, no sign-ups. Boot the app and start tracking.' },
                 ].map((feature, i) => (
@@ -403,7 +374,7 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
                   {[
                     { num: '01', title: 'Open the App', desc: 'Click "Start Tracking". AuraFemme runs entirely in your browser — no sign-up.' },
                     { num: '02', title: 'Set Your Baseline', desc: 'Enter the date of your last period. Our algorithms calculate your phase immediately.' },
-                    { num: '03', title: 'Log & Analyze', desc: 'Log symptoms daily to update the 3D visualizer and receive clinical guidance.' },
+                    { num: '03', title: 'Log & Analyze', desc: 'Track mood and symptoms and review the patterns in your dashboard.' },
                   ].map((step, i) => (
                     <div key={i} className="lp-timeline-item-wrapper">
                       <div className="glass-card lp-timeline-card">
@@ -425,9 +396,7 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
 
         {/* Footer */}
         <footer className="app-footer">
-          <p className="footer-text">
-            Designed & Developed with <Heart size={14} className="footer-heart" fill="currentColor" /> by <a href="https://karthiklal.in" target="_blank" rel="noopener noreferrer" className="footer-link">Karthik Lal</a>
-          </p>
+© {new Date().getFullYear()} Karthik Lal. All rights reserved.
         </footer>
 
       </div>

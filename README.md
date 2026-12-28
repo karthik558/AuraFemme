@@ -1,46 +1,63 @@
-<div align="center">
-  <img src="./public/aura_banner.png" alt="Aura Cycle Dashboard" width="100%" />
-  
-  <p><strong>Clinical Cycle Intelligence & Sexual Health Dashboard</strong></p>
-  
-  <p>
-    <a href="https://afemme.samsproject.in/">
-      <img src="https://img.shields.io/badge/Launch_App-%23c52233?style=for-the-badge&logo=vercel&logoColor=white" alt="Launch App" />
-    </a>
-    <a href="#core-features">
-      <img src="https://img.shields.io/badge/Explore_Features-black?style=for-the-badge&logo=react&logoColor=white" alt="Explore Features" />
-    </a>
-    <a href="#">
-      <img src="https://img.shields.io/badge/GitHub_Repo-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repo" />
-    </a>
-  </p>
-</div>
+# Aura Femme
 
-## Why It Matters
+Aura Femme is a browser-based period tracker and cycle journal. Record period starts, symptoms, mood and notes, compare cycles, and prepare a PDF for an appointment. You can explore a sample cycle before creating a local profile.
 
-Navigating reproductive health should not require compromising personal data or dealing with convoluted, infantilizing interfaces. **Aura Cycle** was built to provide clinical-grade cycle intelligence with absolute mathematical precision and stunning visualizations.
+**Calendar estimates cannot confirm ovulation, calculate an individual pregnancy probability, or tell you when unprotected sex is safe.** Do not use this app as contraception or for diagnosis.
 
-Whether the goal is to carefully track ovulation, optimize for conception, or manage natural contraception, individuals deserve a tool that is highly rigorous, unequivocally private, and aesthetically brilliant. Aura Cycle leverages strict UTC-based chronobiology algorithms to ensure geographical locale drift never corrupts your fertile window analysis.
+## Run locally
 
----
+Use Node.js 22.13+ or a current Node.js 24 release with npm.
 
-## Core Features
+```sh
+npm ci
+npm run dev
+```
 
-| Feature | Description |
-| :--- | :--- |
-| 🩸 **Cycle Intelligence** | Advanced algorithms built on proven ovulatory logic precisely pinpoint fertile windows, phase transitions, and current cycle days. |
-| 🧬 **3D Visualizations** | Explore health metrics with high-fidelity 3D data cores and interactive hormone waves (built with React Three Fiber). |
-| 📈 **Metric Inspector** | Visualize the fluctuations of key hormones (Estrogen, LH Surge, Progesterone) and analyze personal data over time. |
-| 🧘‍♀️ **Daily Logging** | Easily log and monitor daily metrics such as mood, energy levels, sleep quality, and physical symptoms. |
-| 🛡️ **Total Privacy** | 100% local execution. Your highly sensitive cycle data is encrypted, private, never shared, and never touches a tracking pixel. |
-| 📑 **Offline Exports** | Generate, export, and download highly detailed graphical PDF reports of your cycle history directly to your device. |
-| 📚 **Knowledge Base** | Access a secure, localized repository of scientifically-backed reproductive health information and definitions. |
-| 🎨 **Premium Aesthetic** | Immersive experience featuring a cinematic preloader, glassmorphism, vibrant dark-mode gradients, and micro-animations. |
-| 🌍 **Locale-Agnostic** | Uses pure UTC date modeling to ensure travel and timezone changes don't artificially shift your cycle boundaries. |
+Open the URL printed by Vite. There is no application server, database or API key to configure.
 
-<br />
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run Node tests for date arithmetic, cycle boundaries, history and backup validation |
+| `npm run lint` | Check TypeScript and React with ESLint |
+| `npm run typecheck` | Check TypeScript project references |
+| `npm run build` | Type-check and generate the static site, service worker and manifest in `dist/` |
+| `npm run preview` | Serve the production build locally |
 
-<div align="center">
-  <p><i>Empowering reproductive autonomy through beautiful, precise software.</i></p>
-  <p><small>&copy; 2026 Karthik Lal. All rights reserved.</small></p>
-</div>
+For production, serve `dist/` at the site root over HTTPS. Configure the host to return `index.html` for unknown page paths to enable the in-app recovery screen. The service worker precaches application assets after a successful production visit. Browser data is tied to the site origin, including its port.
+
+## Using the tracker
+
+1. Open **Create profile** and enter the first day of the latest period, usual durations and tracking goal. The sample profile disables entry saves.
+2. The dashboard shows a greeting, biological insight, cycle day, estimated phase, ovulation and next period. Under **Biological inputs**, preview a goal, date or duration change, then use **Save details**. Open **Cycle** in the header on smaller screens. The custom date picker supports jumping by month and year. Dashboard shortcuts lead to the phase breakdown or cycle history, symptom radar and counts, an expandable anatomy guide for each phase, and illustrative hormone curves. Use **Log today** or choose a calendar date to record symptoms, mood and notes. Open a saved entry to edit or delete it.
+3. When a new period begins, choose its date in **Calendar** and select **Record period start**. Use **Edit cycle** to correct the latest start or change durations. Recording a new start preserves the previous one. Multiple starts can occur within the same calendar month.
+4. Use **History** to search entries, review recorded intervals and filter by cycle or the last seven days. Select an earlier start to remove it. Daily notes survive changes to period dates.
+5. **Safety** marks the selected date and estimated fertile window on a cycle timeline and hormone illustration. With eligible past cycles, it also compares their estimated windows. Choose **Include in report** to carry the comparison into the PDF preview.
+6. In **Reports**, select the cycles whose entries should appear. The current summary stays visible. You can toggle phase maps, symptom counts and the hormone illustration. The curves use relative units for education and do not represent personal measurements. Personal notes are off by default. Review the preview for sensitive information before downloading.
+7. **Reference** provides searchable reading topics in English, Malayalam, Tamil, Hindi, Spanish and Arabic. Reports offer translated labels in these languages. Some explanations, controls, dates and symptom names remain in English.
+
+Custom menus support arrow keys, typing to find an option, Enter to choose and Escape to close. File access and downloads use the browser’s file controls. Settings contains theme selection, backup controls and profile switching. To delete a profile, switch profiles and select **Delete** beside the saved name. Keyboard shortcuts include 1–6 for navigation, Shift+D for theme, and Ctrl or Command with comma, E or I for settings, export or import. Browser shortcuts may take precedence.
+
+## How estimates work
+
+- Today follows the device’s local calendar. Date-only values use UTC arithmetic to avoid daylight-saving offsets.
+- The first period day is day 1. The next estimated period is the start plus the usual cycle length. A start on 20 February 2024 with a 28-day cycle gives 19 March 2024.
+- Estimated ovulation day equals cycle length minus luteal length. With 28 and 14 days this is day 14, or 4 March in the example. The displayed window runs from five days before through one day after, bounded by the cycle. It can overlap estimated bleeding.
+- The form accepts whole numbers of 21–40 days per cycle, 2–10 days of bleeding and 10–18 days for the luteal phase. These are model limits, not medical thresholds.
+- Past intervals use consecutive recorded starts. Intervals outside 21–40 days count toward the history average but receive no fertility estimate. Missing starts can skew the average. History never silently changes the configured length.
+- The calendar projects up to six additional cycles. Projections pause when the next start is due. The following day counts as overdue. No forecast becomes a recorded period automatically.
+
+## Storage and backups
+
+Zustand stores profiles and logs in browser local storage under `aura-femme-storage`. **There is no password protection, app-level encryption or cloud sync.** Anyone with access to this browser profile can view the records. Clearing site data, losing a device or ending a private session can remove the data.
+
+Download a JSON backup for each profile before changing browsers or clearing site data. Restore a complete backup through Settings or the profile chooser. The app validates dates, durations and log structure and opens the backup as a separate profile. A PDF cannot restore a profile. Keep downloads secure. Earlier releases may also have saved legacy browser keys.
+
+## Interface and verification
+
+The overview prioritizes the current cycle and the next expected period. The calendar distinguishes recorded starts, estimates, today and entries. Narrow layouts stack the panels. The bottom bar links to Home, Calendar, History and Reports. More opens Safety, Reference and Settings. Dialogs should scroll independently, close with Escape and preserve keyboard focus. Empty histories, unavailable estimates and invalid inputs should explain what to do next.
+
+When changing the UI, check widths around 320, 390, 768, 1024, 1280 and 1536 pixels in both themes. Check month boundaries, a six-row month, long notes, profile switching, sample mode, backup recovery, report selection and right-to-left reading. Use synthetic data.
+
+The main entry points are `src/App.tsx`, `src/index.css`, `src/App.css`, `src/forms.css`, `src/store.ts`, `src/utils/calculator.ts` and `src/utils/backup.ts`. Screen components live in `src/components/`. The tests in `tests/` verify software behavior. They do not establish clinical accuracy.
+
+© 2026 Karthik Lal. All rights reserved.

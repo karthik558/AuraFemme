@@ -1,60 +1,67 @@
-import { Heart, Baby, Stethoscope, Activity, Info, BookOpen, List } from 'lucide-react';
+import {
+  Heart,
+  Baby,
+  Stethoscope,
+  Activity,
+  Info,
+  BookOpen,
+  List,
+} from 'lucide-react'
 
 export const KNOWLEDGE_TOPICS = [
   {
     id: 'pregnancy',
     title: 'Pregnancy',
     icon: <Heart className="w-7 h-7" />,
-    content: 'Comprehensive clinical insights into the trimesters of pregnancy. Monitor physiological shifts, hormonal baselines, and essential nutritional requirements as the body adapts to gestation.',
-    
+    content:
+      'Follow pregnancy trimester by trimester, from early changes to prenatal visits and nutrition.',
   },
   {
     id: 'before-you-get-pregnant',
     title: 'Before you get pregnant',
     icon: <Baby className="w-7 h-7" />,
-    content: 'Preconception health involves optimizing your biometric baselines. Learn about ovulation tracking, basal body temperature, folic acid supplementation, and evaluating lifestyle factors to build a healthy foundation.',
-    
+    content:
+      'Plan a preconception visit and learn how ovulation, folic acid and everyday habits can affect pregnancy.',
   },
   {
     id: 'youre-pregnant-now-what',
     title: "You're pregnant: Now what?",
     icon: <Stethoscope className="w-7 h-7" />,
-    content: 'The first trimester initiates rapid endocrine changes. Schedule your initial obstetric consultation, transition to prenatal vitamins, and familiarize yourself with early pregnancy symptoms such as morning sickness and fatigue.',
-    
+    content:
+      'Learn what to expect in the first weeks, when to book a visit and how to manage common symptoms.',
   },
   {
     id: 'getting-ready-for-baby',
     title: 'Getting ready for baby',
     icon: <Baby className="w-7 h-7" />,
-    content: 'Practical preparation for childbirth. This includes drafting a birth plan, establishing a clinical support network, setting up the nursery environment, and understanding the physical demands of labor and postpartum recovery.',
-    
+    content:
+      'Prepare for birth with a plan for your care, support at home and the first days with your baby.',
   },
   {
     id: 'childbirth-and-beyond',
     title: 'Childbirth and beyond',
     icon: <Activity className="w-7 h-7" />,
-    content: 'An overview of the stages of labor, pain management protocols, and postpartum physiological rehabilitation (the "fourth trimester"). Focuses on pelvic floor health, lactation consultation, and hormonal recalibration.',
-    
+    content:
+      'Explore the stages of labor, pain relief options and recovery after delivery.',
   },
   {
     id: 'features-and-fact-sheets',
     title: 'Features and fact sheets',
     icon: <Info className="w-7 h-7" />,
-    content: 'Aura Femme integrates deeply with clinical data. Review our peer-reviewed fact sheets on topics like polycystic ovary syndrome (PCOS), endometriosis, thyroid function, and irregular menstrual cycles.',
-    
+    content:
+      'Find information on irregular periods, PCOS, endometriosis and other health conditions.',
   },
   {
     id: 'ovulation-calculator',
     title: 'Ovulation calculator',
     icon: <BookOpen className="w-7 h-7" />,
-    content: 'Aura Femme features a predictive algorithm that identifies your most fertile days. By combining cycle length, luteal phase constants, and historical data, the safety analyzer minimizes risk and maximizes conception probability.',
-    
+    content:
+      'See how cycle length and the date of your last period are used to estimate the fertile window.',
   },
   {
     id: 'view-a-z-health-topics',
     title: 'View A-Z health topics',
     icon: <List className="w-7 h-7" />,
-    content: 'Browse our complete directory of gynecological and obstetric health topics. From Adenomyosis to Zygote development, access evidence-based literature and clinical glossaries.',
-    
-  }
-];
+    content: 'Browse reproductive health topics and look up unfamiliar terms.',
+  },
+]

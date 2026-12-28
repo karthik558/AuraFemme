@@ -43,7 +43,7 @@
 .toast-close {
   background: transparent;
   border: none;
-  color: var(--text-muted);
+  color: var(--muted);
   cursor: pointer;
   padding: 0.25rem;
   display: flex;
@@ -51,11 +51,13 @@
   justify-content: center;
   border-radius: 50%;
   margin-left: 0.5rem;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background 150ms,
+    color 150ms;
 }
 
 .toast-close:hover {
-  background: var(--bg-inset);
+  background: var(--bg);
   color: var(--text-main);
 }
 

@@ -1,138 +1,169 @@
-import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { formatUtcDateLabel, toUtcIso, parseUtcIso } from '../utils/calculator';
-import './DateTriplet.css';
+import { Choice } from './Controls'
+import { useRef, useState } from 'react'
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+} from 'lucide-react'
+import {
+  addUtcDays,
+  localToday,
+  validDate,
+  formatUtcDateLabel as labelDate,
+} from '../utils/calculator'
+import './DateTriplet.css'
 
-interface DateTripletProps {
-  value: string;
-  onChange: (nextIso: string) => void;
-  label?: string;
-  helper?: string;
-}
-
-export const DateTriplet = React.memo(function DateTriplet({ value, onChange, label = "Date", helper }: DateTripletProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const [coords, setCoords] = useState({ top: 0, left: 0 });
-
-  const [currentMonth, setCurrentMonth] = useState(() => {
-    const d = value ? parseUtcIso(value) : new Date();
-    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
-  });
-
-  const nextMonth = () => setCurrentMonth(prev => new Date(Date.UTC(prev.getUTCFullYear(), prev.getUTCMonth() + 1, 1)));
-  const prevMonth = () => setCurrentMonth(prev => new Date(Date.UTC(prev.getUTCFullYear(), prev.getUTCMonth() - 1, 1)));
-
-  const handleDaySelect = (dateIso: string) => {
-    onChange(dateIso);
-    setIsOpen(false);
-  };
-
-  useLayoutEffect(() => {
-    if (isOpen && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      const popupHeight = 320;
-      const popupWidth = 280;
-      let top = rect.bottom + 8;
-      
-      if (top + popupHeight > window.innerHeight - 10) {
-        top = Math.max(10, rect.top - popupHeight - 8);
-      }
-      
-      let left = rect.left;
-      if (left + popupWidth > window.innerWidth - 12) {
-        left = Math.max(12, window.innerWidth - popupWidth - 12);
-      }
-      if (left < 12) {
-        left = 12;
-      }
-      
-      setCoords({
-        top,
-        left,
-      });
-    }
-  }, [isOpen]);
-
-  // Close on scroll to prevent detached popup
-  useEffect(() => {
-    if (isOpen) {
-      const handleScroll = () => setIsOpen(false);
-      window.addEventListener('scroll', handleScroll, true); // Use capture phase to catch all scrolls
-      return () => window.removeEventListener('scroll', handleScroll, true);
-    }
-  }, [isOpen]);
-
-  const year = currentMonth.getUTCFullYear();
-  const month = currentMonth.getUTCMonth();
-  const firstDay = new Date(Date.UTC(year, month, 1));
-  const startingDayOfWeek = firstDay.getUTCDay();
-  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-
-  const cells = [];
-  for (let i = 0; i < startingDayOfWeek; i++) {
-    cells.push(<div key={`pad-start-${i}`} className="dp-cell padding" />);
+export function DateTriplet({
+  value,
+  onChange,
+  label,
+  max = localToday(),
+  name,
+}: {
+  value: string
+  onChange: (date: string) => void
+  label: string
+  max?: string
+  name?: string
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [month, setMonth] = useState(max.slice(0, 7))
+  const first = month + '-01',
+    next = addUtcDays(first, 31).slice(0, 7)
+  const offset = new Date(first).getUTCDay(),
+    days = Number(addUtcDays(next + '-01', -1).slice(-2))
+  const select = (date: string) => {
+    onChange(date)
+    ref.current?.close()
   }
-  
-  for (let i = 1; i <= daysInMonth; i++) {
-    const dateIso = toUtcIso(new Date(Date.UTC(year, month, i)));
-    const isSelected = dateIso === value;
-    const isToday = dateIso === toUtcIso(new Date());
-    
-    cells.push(
-      <button
-        key={dateIso}
-        type="button"
-        className={`dp-cell ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}`}
-        onClick={() => handleDaySelect(dateIso)}
-      >
-        {i}
-      </button>
-    );
-  }
-
-  const monthLabel = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(currentMonth);
-  const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-
   return (
     <div className="field-group date-picker-container">
-      <div className="field-header" style={{ justifyContent: 'flex-start' }}>
-        <CalendarDays className="w-4 h-4" style={{ color: 'var(--accent-primary)' }} />
-        <span className="field-label">{label}</span>
-      </div>
-      
-      <button 
-        ref={buttonRef}
-        type="button" 
-        className={`date-picker-trigger ${isOpen ? 'active' : ''}`}
-        onClick={() => setIsOpen(true)}
+      <span className="field-label">{label}</span>
+      {name && <input type="hidden" name={name} value={value} />}
+      <button
+        className="date-picker-trigger"
+        type="button"
+        aria-label={label}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setMonth((validDate(value) && value <= max ? value : max).slice(0, 7))
+          ref.current?.showModal()
+        }}
       >
-        <span className="date-picker-value">{value ? formatUtcDateLabel(value) : "Select date"}</span>
+        <CalendarDays size={17} />
+        <span>{validDate(value) ? labelDate(value) : 'Select date'}</span>
+        <ChevronDown size={16} />
       </button>
-
-      {helper && <p className="field-helper">{helper}</p>}
-
-      {isOpen && createPortal(
-        <div className="date-picker-overlay" onClick={() => setIsOpen(false)}>
-          <div 
-            className="date-picker-modal" 
-            onClick={(e) => e.stopPropagation()}
-            style={{ position: 'fixed', top: `${coords.top}px`, left: `${coords.left}px` }}
-          >
-            <div className="dp-header">
-              <button type="button" className="dp-nav-btn" onClick={prevMonth}><ChevronLeft size={16} /></button>
-              <span className="dp-month-label">{monthLabel}</span>
-              <button type="button" className="dp-nav-btn" onClick={nextMonth}><ChevronRight size={16} /></button>
-            </div>
-            <div className="dp-grid">
-              {weekdays.map(d => <div key={d} className="dp-weekday">{d}</div>)}
-              {cells}
-            </div>
+      <dialog
+        ref={ref}
+        className="date-picker-modal"
+        onCancel={(event) => event.stopPropagation()}
+        aria-label={label}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) ref.current?.close()
+        }}
+      >
+        <div onClick={(e) => e.stopPropagation()}>
+          <div className="dp-header">
+            <button
+              type="button"
+              className="dp-nav-btn"
+              aria-label="Previous month"
+              disabled={month <= '1900-01'}
+              onClick={() => setMonth(addUtcDays(first, -1).slice(0, 7))}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <Choice
+              label="Month"
+              value={month.slice(5)}
+              onChange={(v) => setMonth(month.slice(0, 5) + v)}
+              options={Array.from({ length: 12 }, (_, i) => {
+                const value = String(i + 1).padStart(2, '0')
+                return {
+                  value,
+                  label: labelDate('2000-' + value + '-01', { month: 'long' }),
+                  disabled: month.slice(0, 5) + value > max.slice(0, 7),
+                }
+              })}
+            />
+            <Choice
+              label="Year"
+              value={month.slice(0, 4)}
+              onChange={(v) => {
+                const d = v + month.slice(4)
+                setMonth(d > max.slice(0, 7) ? max.slice(0, 7) : d)
+              }}
+              options={Array.from(
+                { length: Number(max.slice(0, 4)) - 1899 },
+                (_, i) => {
+                  const value = String(Number(max.slice(0, 4)) - i)
+                  return { value, label: value }
+                },
+              )}
+            />
+            <button
+              type="button"
+              className="dp-nav-btn"
+              disabled={next > max.slice(0, 7)}
+              aria-label="Next month"
+              onClick={() => setMonth(next)}
+            >
+              <ChevronRight size={18} />
+            </button>
           </div>
-        </div>,
-        document.body
-      )}
+          <div className="dp-grid">
+            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+              <span key={d} className="dp-weekday">
+                {d}
+              </span>
+            ))}
+            {Array.from({ length: days }, (_, i) => {
+              const date = addUtcDays(first, i)
+              return (
+                <button
+                  type="button"
+                  key={date}
+                  style={{ gridColumnStart: i === 0 ? offset + 1 : undefined }}
+                  aria-label={labelDate(date)}
+                  aria-pressed={value === date}
+                  disabled={date > max}
+                  className={
+                    'dp-cell ' +
+                    (date === value
+                      ? 'selected'
+                      : date === localToday()
+                        ? 'today'
+                        : '')
+                  }
+                  onClick={() => select(date)}
+                >
+                  {i + 1}
+                </button>
+              )
+            })}
+          </div>
+          <div className="row">
+            <button
+              className="btn btn-outline"
+              type="button"
+              onClick={() => ref.current?.close()}
+            >
+              Cancel
+            </button>
+            {max === localToday() && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => select(max)}
+              >
+                Today
+              </button>
+            )}
+          </div>
+        </div>
+      </dialog>
     </div>
-  );
-});
+  )
+}

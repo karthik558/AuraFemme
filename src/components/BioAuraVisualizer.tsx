@@ -50,7 +50,7 @@ export const BioAuraVisualizer = memo(function BioAuraVisualizer({
       case 'follicular': return 'Follicular Phase';
       case 'ovulation': return 'Ovulation Phase';
       case 'luteal': return 'Luteal Phase';
-      default: return 'Active Cycle';
+      default: return 'Awaiting start';
     }
   };
 
@@ -61,7 +61,7 @@ export const BioAuraVisualizer = memo(function BioAuraVisualizer({
       case 'follicular': return 'Rising estrogen & peak focus';
       case 'ovulation': return 'Peak fertility & vitality window';
       case 'luteal': return 'Progesterone calm & recovery';
-      default: return 'Biological rhythm synchronization';
+      default: return 'Record your next period to update estimates';
     }
   };
 
@@ -72,6 +72,7 @@ export const BioAuraVisualizer = memo(function BioAuraVisualizer({
     >
       <div 
         className={`bio-aura-svg-wrap ${isPulsing ? 'interactive-burst' : ''}`}
+        onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();handleInteract()}}}
         onClick={handleInteract}
         role="button"
         tabIndex={0}

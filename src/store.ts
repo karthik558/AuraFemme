@@ -1,25 +1,26 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { ThemeMode, DailyLog, UserProfile, CycleGoal, CaseStudyResult } from './types'
-import type { TabKey } from './App'
-import { addUtcDays, utcTodayIso } from './utils/calculator'
+import type { ThemeMode, DailyLog, UserProfile, CycleGoal } from './types'
+import type { TabKey } from './types'
+import {
+  addUtcDays,
+  localToday,
+  periodDates,
+  validCycle,
+} from './utils/calculator'
 
 export type ToastType = 'success' | 'error' | 'info'
 
 export interface ToastMessage {
-  id: string;
-  type: ToastType;
-  message: string;
+  id: string
+  type: ToastType
+  message: string
 }
 
 export interface AppState {
   // UI State (Not persisted)
   activeTab: TabKey
   setActiveTab: (tab: TabKey) => void
-  ready: boolean
-  setReady: (ready: boolean) => void
-  sharedCaseStudy: CaseStudyResult | null
-  setSharedCaseStudy: (study: CaseStudyResult | null) => void
   toasts: ToastMessage[]
   addToast: (message: string, type?: ToastType) => void
   removeToast: (id: string) => void
@@ -28,7 +29,11 @@ export interface AppState {
   themeMode: ThemeMode
   setThemeMode: (mode: ThemeMode) => void
   logs: Record<string, DailyLog>
-  setLogs: (logs: Record<string, DailyLog> | ((prev: Record<string, DailyLog>) => Record<string, DailyLog>)) => void
+  setLogs: (
+    logs:
+      | Record<string, DailyLog>
+      | ((prev: Record<string, DailyLog>) => Record<string, DailyLog>),
+  ) => void
   addLog: (log: DailyLog) => void
   removeLog: (dateIso: string) => void
   authMode: 'unauthenticated' | 'authenticated' | 'guest'
@@ -64,35 +69,41 @@ export const useAppStore = create<AppState>()(
     (set) => ({
       activeTab: 'overview',
       setActiveTab: (tab) => set({ activeTab: tab }),
-      ready: false,
-      setReady: (ready) => set({ ready }),
-      sharedCaseStudy: null,
-      setSharedCaseStudy: (study) => set({ sharedCaseStudy: study }),
       toasts: [],
-      addToast: (message, type = 'info') => set((state) => ({ 
-        toasts: [...state.toasts, { id: Date.now().toString() + Math.random(), type, message }] 
-      })),
-      removeToast: (id) => set((state) => ({ 
-        toasts: state.toasts.filter(t => t.id !== id) 
-      })),
+      addToast: (message, type = 'info') =>
+        set({
+          toasts: [
+            { id: Date.now().toString() + Math.random(), type, message },
+          ],
+        }),
+      removeToast: (id) =>
+        set((state) => ({
+          toasts: state.toasts.filter((t) => t.id !== id),
+        })),
 
       themeMode: 'light',
       setThemeMode: (mode) => set({ themeMode: mode }),
       logs: {},
-      setLogs: (logsOrUpdater) => set((state) => ({
-        logs: typeof logsOrUpdater === 'function' ? logsOrUpdater(state.logs) : logsOrUpdater
-      })),
-      addLog: (log) => set((state) => ({ logs: { ...state.logs, [log.dateIso]: log } })),
-      removeLog: (dateIso) => set((state) => {
-        const newLogs = { ...state.logs }
-        delete newLogs[dateIso]
-        return { logs: newLogs }
-      }),
+      setLogs: (logsOrUpdater) =>
+        set((state) => ({
+          logs:
+            typeof logsOrUpdater === 'function'
+              ? logsOrUpdater(state.logs)
+              : logsOrUpdater,
+        })),
+      addLog: (log) =>
+        set((state) => ({ logs: { ...state.logs, [log.dateIso]: log } })),
+      removeLog: (dateIso) =>
+        set((state) => {
+          const newLogs = { ...state.logs }
+          delete newLogs[dateIso]
+          return { logs: newLogs }
+        }),
       authMode: 'unauthenticated',
       setAuthMode: (mode) => set({ authMode: mode }),
       userProfile: null,
       setUserProfile: (profile) => set({ userProfile: profile }),
-      lastPeriodDate: addUtcDays(utcTodayIso(), -12),
+      lastPeriodDate: addUtcDays(localToday(), -12),
       setLastPeriodDate: (date) => set({ lastPeriodDate: date }),
       cycleLength: 28,
       setCycleLength: (length) => set({ cycleLength: length }),
@@ -102,7 +113,7 @@ export const useAppStore = create<AppState>()(
       setLutealPhaseLength: (length) => set({ lutealPhaseLength: length }),
       goal: 'track',
       setGoal: (goal) => set({ goal }),
-      lastIntercourseDate: utcTodayIso(),
+      lastIntercourseDate: localToday(),
       setLastIntercourseDate: (date) => set({ lastIntercourseDate: date }),
       pastPeriodDates: [],
       setPastPeriodDates: (dates) => set({ pastPeriodDates: dates }),
@@ -110,33 +121,11 @@ export const useAppStore = create<AppState>()(
       accountId: null,
       setAccountId: (id) => set({ accountId: id }),
       inactiveAccounts: {},
-      archiveCurrentAccount: () => set((state) => {
-        if (!state.accountId || !state.userProfile) return state
-        const account: import('./types').SavedAccount = {
-          id: state.accountId,
-          profile: state.userProfile,
-          lastPeriodDate: state.lastPeriodDate,
-          cycleLength: state.cycleLength,
-          bleedingDuration: state.bleedingDuration,
-          lutealPhaseLength: state.lutealPhaseLength,
-          goal: state.goal,
-          lastIntercourseDate: state.lastIntercourseDate,
-          logs: state.logs,
-          pastPeriodDates: state.pastPeriodDates
-        }
-        return {
-          inactiveAccounts: { ...state.inactiveAccounts, [account.id]: account },
-          accountId: null,
-          userProfile: null,
-          logs: {},
-          pastPeriodDates: []
-        }
-      }),
-      restoreAccount: (id) => set((state) => {
-        const inactiveAccounts = { ...state.inactiveAccounts }
-        if (state.accountId && state.userProfile) {
-          inactiveAccounts[state.accountId] = {
-            id: state.accountId,
+      archiveCurrentAccount: () =>
+        set((state) => {
+          if (!state.userProfile) return state
+          const account: import('./types').SavedAccount = {
+            id: state.accountId || Date.now().toString(),
             profile: state.userProfile,
             lastPeriodDate: state.lastPeriodDate,
             cycleLength: state.cycleLength,
@@ -145,33 +134,74 @@ export const useAppStore = create<AppState>()(
             goal: state.goal,
             lastIntercourseDate: state.lastIntercourseDate,
             logs: state.logs,
-            pastPeriodDates: state.pastPeriodDates
+            pastPeriodDates: state.pastPeriodDates,
           }
-        }
-        const accToRestore = inactiveAccounts[id]
-        if (!accToRestore) return state
+          return {
+            inactiveAccounts: {
+              ...state.inactiveAccounts,
+              [account.id]: account,
+            },
+            accountId: null,
+            userProfile: null,
+            logs: {},
+            pastPeriodDates: [],
+          }
+        }),
+      restoreAccount: (id) =>
+        set((state) => {
+          const inactiveAccounts = { ...state.inactiveAccounts }
+          if (state.userProfile) {
+            const currentId = state.accountId || Date.now().toString()
+            inactiveAccounts[currentId] = {
+              id: currentId,
+              profile: state.userProfile,
+              lastPeriodDate: state.lastPeriodDate,
+              cycleLength: state.cycleLength,
+              bleedingDuration: state.bleedingDuration,
+              lutealPhaseLength: state.lutealPhaseLength,
+              goal: state.goal,
+              lastIntercourseDate: state.lastIntercourseDate,
+              logs: state.logs,
+              pastPeriodDates: state.pastPeriodDates,
+            }
+          }
+          const accToRestore = inactiveAccounts[id]
+          if (!accToRestore) return state
 
-        delete inactiveAccounts[id]
+          delete inactiveAccounts[id]
+          const dates = validCycle(accToRestore)
+            ? periodDates([
+                ...(accToRestore.pastPeriodDates || []),
+                accToRestore.lastPeriodDate,
+              ])
+            : {
+                lastPeriodDate: accToRestore.lastPeriodDate,
+                pastPeriodDates: accToRestore.pastPeriodDates || [],
+              }
 
-        return {
-          inactiveAccounts,
-          accountId: accToRestore.id,
-          userProfile: accToRestore.profile,
-          lastPeriodDate: accToRestore.lastPeriodDate,
-          cycleLength: accToRestore.cycleLength,
-          bleedingDuration: accToRestore.bleedingDuration,
-          lutealPhaseLength: accToRestore.lutealPhaseLength,
-          goal: accToRestore.goal,
-          lastIntercourseDate: accToRestore.lastIntercourseDate,
-          logs: accToRestore.logs,
-          pastPeriodDates: accToRestore.pastPeriodDates || []
-        }
-      }),
-      deleteAccount: (id) => set((state) => {
-        const inactiveAccounts = { ...state.inactiveAccounts }
-        delete inactiveAccounts[id]
-        return { inactiveAccounts }
-      }),
+          return {
+            inactiveAccounts,
+            accountId: accToRestore.id,
+            userProfile: {
+              ...accToRestore.profile,
+              lastPeriodDate: dates.lastPeriodDate,
+            },
+            ...dates,
+            cycleLength: accToRestore.cycleLength,
+            bleedingDuration: accToRestore.bleedingDuration,
+            lutealPhaseLength: accToRestore.lutealPhaseLength,
+            goal: accToRestore.goal,
+            lastIntercourseDate: accToRestore.lastIntercourseDate,
+            logs: accToRestore.logs,
+            authMode: 'authenticated',
+          }
+        }),
+      deleteAccount: (id) =>
+        set((state) => {
+          const inactiveAccounts = { ...state.inactiveAccounts }
+          delete inactiveAccounts[id]
+          return { inactiveAccounts }
+        }),
     }),
     {
       name: 'aura-femme-storage',
@@ -188,10 +218,10 @@ export const useAppStore = create<AppState>()(
         lastIntercourseDate: state.lastIntercourseDate,
         accountId: state.accountId,
         inactiveAccounts: state.inactiveAccounts,
-        pastPeriodDates: state.pastPeriodDates
+        pastPeriodDates: state.pastPeriodDates,
       }),
-    }
-  )
+    },
+  ),
 )
 
 // Helper to migrate legacy local storage keys to the new zustand store
@@ -218,7 +248,11 @@ export const migrateLegacyStorage = () => {
 
   // Auth Mode
   const authMode = localStorage.getItem('aura-femme-authmode')
-  if (authMode === 'guest' || authMode === 'authenticated' || authMode === 'unauthenticated') {
+  if (
+    authMode === 'guest' ||
+    authMode === 'authenticated' ||
+    authMode === 'unauthenticated'
+  ) {
     store.setAuthMode(authMode)
   }
 
@@ -238,18 +272,21 @@ export const migrateLegacyStorage = () => {
       migratedProfile = {
         name: oldName,
         managementType: 'self',
-        lastPeriodDate: addUtcDays(utcTodayIso(), -12),
+        lastPeriodDate: addUtcDays(localToday(), -12),
         cycleLength: 28,
-        bleedingDuration: 5
+        bleedingDuration: 5,
       }
     }
   }
 
   if (migratedProfile) {
     store.setUserProfile(migratedProfile)
-    if (migratedProfile.lastPeriodDate) store.setLastPeriodDate(migratedProfile.lastPeriodDate)
-    if (migratedProfile.cycleLength) store.setCycleLength(migratedProfile.cycleLength)
-    if (migratedProfile.bleedingDuration) store.setBleedingDuration(migratedProfile.bleedingDuration)
+    if (migratedProfile.lastPeriodDate)
+      store.setLastPeriodDate(migratedProfile.lastPeriodDate)
+    if (migratedProfile.cycleLength)
+      store.setCycleLength(migratedProfile.cycleLength)
+    if (migratedProfile.bleedingDuration)
+      store.setBleedingDuration(migratedProfile.bleedingDuration)
     store.setAuthMode('authenticated')
   }
 

@@ -1,318 +1,156 @@
-import type {
-  CaseStudyInput,
-  CaseStudyResult,
-  CaseStudyTimelineItem,
-  CycleDayInfo,
-  CycleInput,
-  CycleMetrics,
-  CyclePhase,
-  RiskLevel,
-} from '../types'
+import type { CycleInput } from '../types'
 
-export const monthNames = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000
-
-export function clampNumber(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
+export function localToday(date = new Date()) {
+  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+    .toISOString()
+    .slice(0, 10)
 }
-
-export function utcTodayIso(referenceDate = new Date()): string {
-  return toUtcIso(referenceDate)
+export function validDate(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    value >= '1900-01-01' &&
+    Number.isFinite(Date.parse(value)) &&
+    addUtcDays(value, 0) === value
+  )
 }
-
-export function toUtcIso(date: Date): string {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())).toISOString().slice(0, 10)
+export function addUtcDays(iso: string, days: number) {
+  return new Date(Date.parse(iso) + days * 86400000).toISOString().slice(0, 10)
 }
-
-export function parseUtcIso(iso: string): Date {
-  const [year, month, day] = iso.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 1, day))
+export function diffUtcDays(later: string, earlier: string) {
+  return (Date.parse(later) - Date.parse(earlier)) / 86400000
 }
-
-export function splitUtcIso(iso: string): { year: number; month: number; day: number } {
-  const [year, month, day] = iso.split('-').map(Number)
-  return { year, month, day }
-}
-
-export function daysInUtcMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate()
-}
-
-export function addUtcDays(iso: string, amount: number): string {
-  const date = parseUtcIso(iso)
-  date.setUTCDate(date.getUTCDate() + amount)
-  return toUtcIso(date)
-}
-
-export function diffUtcDays(laterIso: string, earlierIso: string): number {
-  const later = parseUtcIso(laterIso).getTime()
-  const earlier = parseUtcIso(earlierIso).getTime()
-  return Math.round((later - earlier) / MS_PER_DAY)
-}
-
-export function formatUtcDateLabel(iso: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'UTC',
+export function formatUtcDateLabel(
+  iso: string,
+  options: Intl.DateTimeFormatOptions = {
     day: 'numeric',
     month: 'short',
-    year: 'numeric'
-  }).format(parseUtcIso(iso))
-}
-
-export function formatUtcShortDate(iso: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
+    year: 'numeric',
+  },
+) {
+  return new Date(iso).toLocaleDateString('en-GB', {
+    ...options,
     timeZone: 'UTC',
-    day: 'numeric',
-    month: 'short',
-  }).format(parseUtcIso(iso))
+  })
 }
-
-export function describePhase(phase: CyclePhase): string {
-  switch (phase) {
-    case 'menstruation':
-      return 'Menstruation'
-    case 'follicular':
-      return 'Follicular'
-    case 'ovulation':
-      return 'Ovulation Window'
-    case 'luteal':
-      return 'Luteal'
-  }
-}
-
-export function getPhase(cycleDay: number, bleedingDuration: number, fertileWindowStart: number, ovulationDay: number): CyclePhase {
-  if (cycleDay <= bleedingDuration) {
-    return 'menstruation'
-  }
-
-  if (cycleDay < fertileWindowStart) {
-    return 'follicular'
-  }
-
-  if (cycleDay <= ovulationDay) {
-    return 'ovulation'
-  }
-
-  return 'luteal'
-}
-
-export function buildCycleMetrics(input: CycleInput, todayIso = utcTodayIso()): CycleMetrics {
-  const cycleLength = clampNumber(input.cycleLength, 21, 40)
-  const bleedingDuration = clampNumber(input.bleedingDuration, 2, Math.min(10, cycleLength - 2))
-  const lutealPhaseLength = clampNumber(input.lutealPhaseLength, 10, Math.min(18, cycleLength - bleedingDuration - 1))
-  const ovulationDay = clampNumber(cycleLength - lutealPhaseLength, bleedingDuration + 1, cycleLength - 1)
-  const fertileWindowStart = Math.max(1, ovulationDay - 5)
-  const fertileWindowEnd = Math.min(cycleLength, ovulationDay + 1)
-  const cycleStartIso = input.lastPeriodDate
-  const cycleDay = diffUtcDays(todayIso, cycleStartIso) + 1
-  const currentPhase = getPhase(cycleDay, bleedingDuration, fertileWindowStart, ovulationDay)
-  const nextPeriodIso = addUtcDays(cycleStartIso, cycleLength)
-  const nextPeriodCountdown = diffUtcDays(nextPeriodIso, todayIso)
-  const ovulationCountdown = Math.max(0, ovulationDay - cycleDay)
-
-  return {
-    ...input,
+export function validCycle(input: CycleInput, today = localToday()) {
+  const {
+    lastPeriodDate,
     cycleLength,
     bleedingDuration,
     lutealPhaseLength,
+    goal,
+  } = input
+  return (
+    validDate(lastPeriodDate) &&
+    lastPeriodDate <= today &&
+    ['track', 'avoid', 'conceive'].includes(goal) &&
+    [cycleLength, bleedingDuration, lutealPhaseLength].every(
+      Number.isInteger,
+    ) &&
+    cycleLength >= 21 &&
+    cycleLength <= 40 &&
+    bleedingDuration >= 2 &&
+    bleedingDuration <= 10 &&
+    lutealPhaseLength >= 10 &&
+    lutealPhaseLength <= 18
+  )
+}
+export function buildCycleMetrics(input: CycleInput, todayIso = localToday()) {
+  if (!validCycle(input, todayIso))
+    throw new RangeError('Check cycle dates and durations')
+  const {
+    lastPeriodDate: start,
+    cycleLength: length,
+    lutealPhaseLength: luteal,
+  } = input
+  const cycleDay = diffUtcDays(todayIso, start) + 1
+  const ovulationDay = length - luteal
+  const currentPhase =
+    cycleDay > length
+      ? 'unknown'
+      : cycleDay <= input.bleedingDuration
+        ? 'menstruation'
+        : cycleDay < ovulationDay
+          ? 'follicular'
+          : cycleDay === ovulationDay
+            ? 'ovulation'
+            : 'luteal'
+  const currentPhaseLabel = {
+    unknown: 'Awaiting start',
+    menstruation: 'Menstrual',
+    follicular: 'Follicular',
+    ovulation: 'Ovulation',
+    luteal: 'Luteal',
+  }[currentPhase]
+  const nextPeriodIso = addUtcDays(start, length)
+  const nextPeriodCountdown = diffUtcDays(nextPeriodIso, todayIso)
+  return {
+    ...input,
     todayIso,
-    cycleStartIso,
     cycleDay,
-    currentPhase,
-    currentPhaseLabel: describePhase(currentPhase),
     ovulationDay,
-    fertileWindowStart,
-    fertileWindowEnd,
+    currentPhase,
+    currentPhaseLabel,
+    ovulationCountdown: ovulationDay - cycleDay,
+    fertileWindowStart: Math.max(1, ovulationDay - 5),
+    fertileWindowEnd: ovulationDay + 1,
+    ovulationIso: addUtcDays(start, ovulationDay - 1),
+    fertileStart: addUtcDays(start, Math.max(0, ovulationDay - 6)),
+    fertileEnd: addUtcDays(start, ovulationDay),
     nextPeriodIso,
     nextPeriodCountdown,
-    ovulationCountdown,
-    isOverdue: nextPeriodCountdown <= 0,
+    isOverdue: nextPeriodCountdown < 0,
   }
 }
+export type Metrics = ReturnType<typeof buildCycleMetrics>
 
-export function buildCalendarDays(cycleStartIso: string, input: CycleInput, todayIso = utcTodayIso()): CycleDayInfo[] {
-  const cycleLength = clampNumber(input.cycleLength, 21, 40)
-  const bleedingDuration = clampNumber(input.bleedingDuration, 2, Math.min(10, cycleLength - 2))
-  const lutealPhaseLength = clampNumber(input.lutealPhaseLength, 10, Math.min(18, cycleLength - bleedingDuration - 1))
-  const ovulationDay = clampNumber(cycleLength - lutealPhaseLength, bleedingDuration + 1, cycleLength - 1)
-  const fertileWindowStart = Math.max(1, ovulationDay - 5)
-  const fertileWindowEnd = Math.min(cycleLength, ovulationDay + 1)
-  
-  const daysSinceStart = Math.max(0, diffUtcDays(todayIso, cycleStartIso))
-  const displayLength = Math.max(cycleLength, daysSinceStart + 7)
-
-  return Array.from({ length: displayLength }, (_, index) => {
-    const cycleDay = index + 1
-    const dateIso = addUtcDays(cycleStartIso, index)
-    const phase = getPhase(cycleDay, bleedingDuration, fertileWindowStart, ovulationDay)
-
-    return {
-      cycleDay,
-      dateIso,
-      phase,
-      phaseLabel: describePhase(phase),
-      isFertile: cycleDay >= fertileWindowStart && cycleDay <= fertileWindowEnd,
-      isPeak: cycleDay === ovulationDay,
-      isBleeding: cycleDay <= bleedingDuration,
-    }
-  })
-}
-
-export function generateAllCycleDays(pastPeriodDates: string[], lastPeriodDate: string, input: CycleInput): CycleDayInfo[] {
-  const cycleLength = clampNumber(input.cycleLength, 21, 40)
-  const bleedingDuration = clampNumber(input.bleedingDuration, 2, Math.min(10, cycleLength - 2))
-  const lutealPhaseLength = clampNumber(input.lutealPhaseLength, 10, Math.min(18, cycleLength - bleedingDuration - 1))
-
-  const allStarts = Array.from(new Set([...pastPeriodDates, lastPeriodDate])).sort()
-  if (allStarts.length === 0) return []
-  
-  // Add predicted future starts (e.g., 6 cycles ahead)
-  let lastStart = allStarts[allStarts.length - 1]
-  for (let i = 0; i < 6; i++) {
-    lastStart = addUtcDays(lastStart, cycleLength)
-    allStarts.push(lastStart)
-  }
-
-  const days: CycleDayInfo[] = []
-  
-  for (let i = 0; i < allStarts.length - 1; i++) {
-    const start = allStarts[i]
-    const nextStart = allStarts[i + 1]
-    const actualCycleLength = Math.max(10, diffUtcDays(nextStart, start))
-    
-    // For past cycles, ovulation is typically lutealPhaseLength before the next period.
-    const ovulationDay = clampNumber(actualCycleLength - lutealPhaseLength, bleedingDuration + 1, actualCycleLength - 1)
-    const fertileWindowStart = Math.max(1, ovulationDay - 5)
-    const fertileWindowEnd = Math.min(actualCycleLength, ovulationDay + 1)
-    
-    for (let dayIdx = 0; dayIdx < actualCycleLength; dayIdx++) {
-      const cycleDay = dayIdx + 1
-      const dateIso = addUtcDays(start, dayIdx)
-      const phase = getPhase(cycleDay, bleedingDuration, fertileWindowStart, ovulationDay)
-      
-      days.push({
-        cycleDay,
-        dateIso,
-        phase,
-        phaseLabel: describePhase(phase),
-        isFertile: cycleDay >= fertileWindowStart && cycleDay <= fertileWindowEnd,
-        isPeak: cycleDay === ovulationDay,
-        isBleeding: cycleDay <= bleedingDuration,
-      })
-    }
-  }
-  
-  return days
-}
-
-function determineRisk(daysBeforeOvulation: number, intercourseCycleDay: number, fertileWindowStart: number, fertileWindowEnd: number): RiskLevel {
-  if (intercourseCycleDay >= fertileWindowStart && intercourseCycleDay <= fertileWindowEnd) {
-    return 'elevated'
-  }
-
-  if (daysBeforeOvulation >= 6 && daysBeforeOvulation <= 7) {
-    return 'low'
-  }
-
-  if (intercourseCycleDay >= fertileWindowStart - 2 && intercourseCycleDay < fertileWindowStart) {
-    return 'low'
-  }
-
-  if (intercourseCycleDay > fertileWindowEnd && intercourseCycleDay <= fertileWindowEnd + 2) {
-    return 'low'
-  }
-
-  return 'negligible'
-}
-
-function riskLabelForLevel(level: RiskLevel): string {
-  switch (level) {
-    case 'elevated':
-      return 'Elevated Risk'
-    case 'low':
-      return 'Low Risk'
-    case 'negligible':
-      return 'Negligible'
-  }
-}
-
-export function buildCaseStudyResult(input: CaseStudyInput): CaseStudyResult {
-  const cycleLength = clampNumber(input.cycleLength, 21, 40)
-  const lutealPhaseLength = clampNumber(input.lutealPhaseLength, 10, Math.min(18, cycleLength - 3))
-  const ovulationDay = clampNumber(cycleLength - lutealPhaseLength, 7, cycleLength - 1)
-  const fertileWindowStart = Math.max(1, ovulationDay - 5)
-  const fertileWindowEnd = Math.min(cycleLength, ovulationDay + 1)
-  const intercourseCycleDay = diffUtcDays(input.intercourseDate, input.lastPeriodDate) + 1
-  const daysBeforeOvulation = ovulationDay - intercourseCycleDay
-  const riskLevel = determineRisk(daysBeforeOvulation, intercourseCycleDay, fertileWindowStart, fertileWindowEnd)
-  const riskLabel = riskLabelForLevel(riskLevel)
-
-  const timeline: CaseStudyTimelineItem[] = [
-    {
-      title: 'Menstruation onset',
-      dateIso: input.lastPeriodDate,
-      cycleDay: 1,
-      detail: 'Cycle baseline established. The follicular sequence begins from day one.',
-      tone: 'info' as const,
-    },
-    {
-      title: 'Predicted ovulation',
-      dateIso: addUtcDays(input.lastPeriodDate, ovulationDay - 1),
-      cycleDay: ovulationDay,
-      detail: 'Estimated egg release based on the cycle length and luteal phase target.',
-      tone: 'warning' as const,
-    },
-    {
-      title: 'Intercourse incident',
-      dateIso: input.intercourseDate,
-      cycleDay: intercourseCycleDay,
-      detail: 'Logged event is compared against sperm survivability and the fertile window.',
-      tone: 'neutral' as const,
-    },
-    {
-      title: 'Outcome assessment',
-      dateIso: addUtcDays(input.intercourseDate, 1),
-      cycleDay: intercourseCycleDay + 1,
-      detail:
-        riskLevel === 'elevated'
-          ? 'Intercourse overlaps the modeled fertile interval, so conception potential is materially present.'
-          : riskLevel === 'low'
-            ? 'The event sits near, but not inside, the modeled fertile overlap. Continue tracking the timeline.'
-            : 'The event falls outside the modeled overlap between sperm survivability and egg lifespan.',
-      tone: riskLevel === 'elevated' ? 'danger' : riskLevel === 'low' ? 'warning' : 'success',
-    },
-  ]
-
+// Use confirmed starts for past intervals. Never promote an estimate to a record.
+export function dayInfo(date: string, m: Metrics, past: string[] = []) {
+  const start =
+    date >= m.lastPeriodDate
+      ? m.lastPeriodDate
+      : past
+          .filter((d) => d <= date)
+          .sort()
+          .at(-1)
+  if (!start) return null
+  const elapsed = diffUtcDays(date, start)
+  const current = start === m.lastPeriodDate
+  const next = current
+    ? m.nextPeriodIso
+    : [...past, m.lastPeriodDate].filter((d) => d > start).sort()[0]
+  const length = diffUtcDays(next, start)
+  const projected = current && elapsed >= length
+  const unknown =
+    projected && (m.nextPeriodCountdown <= 0 || elapsed >= length * 7)
+  const day = unknown || !projected ? elapsed + 1 : (elapsed % length) + 1
+  const peak = length - m.lutealPhaseLength
+  const modelled = !unknown && length >= 21 && length <= 40
   return {
-    input,
-    ovulationDay,
-    fertileWindowStart,
-    fertileWindowEnd,
-    intercourseCycleDay,
-    daysBeforeOvulation,
-    riskLevel,
-    riskLabel,
-    summary:
-      riskLevel === 'elevated'
-        ? `Intercourse occurs directly inside the calculated fertile window (Day ${intercourseCycleDay}), aligning with peak sperm survivability and predicted ovulation (Day ${ovulationDay}). The biological probability of conception is statistically high. Continuous tracking is strongly recommended to confirm successful phase transition. No further unprotected exposure is advised if the goal is prevention.`
-        : riskLevel === 'low'
-          ? `Intercourse sits near the fertile window boundaries (Day ${intercourseCycleDay}), meaning the modeled overlap is partial rather than direct. Given the theoretical lifespan of sperm (up to 5 days), there remains a marginal possibility of exposure if ovulation (Day ${ovulationDay}) occurs earlier than standard algorithmic predictions. Mild caution is advised.`
-          : `Intercourse on Day ${intercourseCycleDay} falls completely outside the modeled fertile overlap (Days ${fertileWindowStart}-${fertileWindowEnd}), so the estimated risk is minimal. Ovulation is predicted on Day ${ovulationDay}, ensuring that sperm lifespan does not intersect with the active egg release. The clinical timeline remains secure based on current baseline data.`,
-    timeline,
-    confidence: riskLevel === 'elevated' ? 0.91 : riskLevel === 'low' ? 0.66 : 0.28,
+    day,
+    recorded: elapsed === 0,
+    projected: projected && !unknown,
+    bleeding: !unknown && day <= m.bleedingDuration,
+    fertile: modelled && day >= peak - 5 && day <= peak + 1,
+    peak: modelled && day === peak,
+    phase: !modelled
+      ? 'Phase unknown'
+      : day <= m.bleedingDuration
+        ? 'Menstrual'
+        : day < peak
+          ? 'Follicular'
+          : day === peak
+            ? 'Estimated ovulation'
+            : 'Luteal',
+  }
+}
+export function periodDates(dates: string[], today = localToday()) {
+  const sorted = [
+    ...new Set(dates.filter((d) => validDate(d) && d <= today)),
+  ].sort()
+  return {
+    lastPeriodDate: sorted.at(-1)!,
+    pastPeriodDates: sorted.slice(0, -1),
   }
 }
