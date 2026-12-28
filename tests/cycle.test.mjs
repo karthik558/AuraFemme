@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  cycleSuggestion,
+  projectedStart,
   localToday,
   buildCycleMetrics,
   dayInfo,
@@ -53,7 +55,7 @@ test('calendar matches summary at all cycle and luteal lengths', () => {
       }
     }
 })
-test('predictions never become records and stop when due', () => {
+test('predictions never become records or assume a missed start happened', () => {
   assert.equal(dayInfo(m.nextPeriodIso, m).projected, true)
   assert.equal(dayInfo(m.nextPeriodIso, m).recorded, false)
   const due = buildCycleMetrics(baseline, m.nextPeriodIso)
@@ -104,5 +106,36 @@ test('dashboard countdown retains past ovulation and due-day status', () => {
   assert.equal(
     buildCycleMetrics(baseline, m.nextPeriodIso).currentPhase,
     'unknown',
+  )
+})
+test('future starts continue across years without creating records', () => {
+  const far = addUtcDays(start, 28 * 40)
+  assert.equal(projectedStart(addUtcDays(far, -1), start, 28), far)
+  assert.equal(dayInfo(far, m).day, 1)
+  assert.equal(dayInfo(far, m).recorded, false)
+  assert.equal(dayInfo(addUtcDays(far, 13), m).peak, true)
+  const overdue = buildCycleMetrics(baseline, '2024-05-05')
+  assert.equal(dayInfo(far, overdue).bleeding, true)
+  assert.equal(dayInfo(addUtcDays(far, 13), overdue).fertile, false)
+})
+test('actual dates replace forecasts and suggest a length from recent intervals', () => {
+  const past = ['2026-11-22']
+  assert.equal(cycleSuggestion(past, '2026-12-19').days, 27)
+  assert.equal(cycleSuggestion(past, '2026-12-13').days, 21)
+  const history = ['2026-10-25', ...past]
+  assert.equal(cycleSuggestion(history, '2026-12-19').days, 28)
+  assert.equal(cycleSuggestion(history, '2026-12-13').days, 25)
+  assert.equal(projectedStart('2026-12-22', '2026-12-13', 25), '2027-01-07')
+  assert.equal(cycleSuggestion(past, '2026-11-30').days, null)
+  assert.deepEqual(cycleSuggestion(history, '2026-11-30'), {
+    latest: 8,
+    count: 1,
+    excluded: 1,
+    days: 28,
+  })
+  const dates = Array.from({ length: 7 }, (_, i) => addUtcDays(start, 28 * i))
+  assert.equal(
+    cycleSuggestion(['2024-01-30', ...dates.slice(0, 6)], dates[6]).days,
+    28,
   )
 })

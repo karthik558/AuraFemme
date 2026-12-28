@@ -1,3 +1,4 @@
+import { CycleSuggestion } from './CycleSuggestion'
 import { useState } from 'react'
 import { Activity, Baby, ShieldCheck, X } from 'lucide-react'
 import { DateTriplet } from './DateTriplet'
@@ -134,6 +135,11 @@ export function CycleControls({
             )}
           </div>
         )}
+        <CycleSuggestion
+          metrics={m}
+          dirty={dirty}
+          preview={(cycleLength) => change({ cycleLength })}
+        />
         {(
           [
             ['cycleLength', 'Cycle length', 21, 40],

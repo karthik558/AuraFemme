@@ -122,11 +122,11 @@ export function dayInfo(date: string, m: Metrics, past: string[] = []) {
     : [...past, m.lastPeriodDate].filter((d) => d > start).sort()[0]
   const length = diffUtcDays(next, start)
   const projected = current && elapsed >= length
-  const unknown =
-    projected && (m.nextPeriodCountdown <= 0 || elapsed >= length * 7)
+  const unknown = projected && m.nextPeriodCountdown <= 0 && date <= m.todayIso
   const day = unknown || !projected ? elapsed + 1 : (elapsed % length) + 1
   const peak = length - m.lutealPhaseLength
-  const modelled = !unknown && length >= 21 && length <= 40
+  const uncertain = projected && m.nextPeriodCountdown <= 0
+  const modelled = !uncertain && length >= 21 && length <= 40
   return {
     day,
     recorded: elapsed === 0,
@@ -153,4 +153,24 @@ export function periodDates(dates: string[], today = localToday()) {
     lastPeriodDate: sorted.at(-1)!,
     pastPeriodDates: sorted.slice(0, -1),
   }
+}
+
+// Starts are sorted and deduplicated by periodDates before entering the store.
+export function cycleSuggestion(past: string[], start: string) {
+  const dates = [...past.slice(-6), start]
+  const intervals = dates.slice(1).map((date, i) => diffUtcDays(date, dates[i]))
+  const usable = intervals.filter((days) => days >= 21 && days <= 40)
+  return {
+    latest: intervals.at(-1),
+    count: usable.length,
+    excluded: intervals.length - usable.length,
+    days: usable.length
+      ? Math.round(usable.reduce((sum, n) => sum + n, 0) / usable.length)
+      : null,
+  }
+}
+
+export function projectedStart(from: string, start: string, length: number) {
+  const cycles = Math.max(1, Math.ceil(diffUtcDays(from, start) / length))
+  return addUtcDays(start, cycles * length)
 }

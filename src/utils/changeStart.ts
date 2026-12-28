@@ -1,18 +1,43 @@
 import { confirmAction } from './confirmAction'
 import { useAppStore } from '../store'
-import { periodDates } from './calculator'
-export async function changeStart(date: string) {
+import {
+  periodDates,
+  formatUtcDateLabel,
+  diffUtcDays,
+  validDate,
+  localToday,
+} from './calculator'
+export async function changeStart(date: string, replaceLatest = false) {
   const { lastPeriodDate, pastPeriodDates, userProfile, addToast } =
     useAppStore.getState()
-  const all = [lastPeriodDate, ...pastPeriodDates]
+  if (!validDate(date) || date > localToday() || !userProfile) return
+  if (replaceLatest && date <= (pastPeriodDates.at(-1) ?? '')) return
+  const all = replaceLatest
+    ? pastPeriodDates
+    : [lastPeriodDate, ...pastPeriodDates]
+  const interval = diffUtcDays(date, lastPeriodDate)
   const remove = all.includes(date)
   if (remove && all.length === 1) return
   if (
     !(await confirmAction(
-      remove
-        ? 'Remove this period start? Daily entries will be kept.'
-        : 'Record this date as the first day of a period?',
-      remove ? 'Remove start' : 'Record start',
+      replaceLatest
+        ? 'Move the start from ' +
+            formatUtcDateLabel(lastPeriodDate) +
+            ' to ' +
+            formatUtcDateLabel(date) +
+            '? Daily entries will stay on their original dates.'
+        : remove
+          ? 'Remove this period start? Daily entries will be kept.'
+          : 'Record ' +
+            formatUtcDateLabel(date) +
+            ' as a new period start? ' +
+            (interval > 0
+              ? 'The previous cycle lasted ' + interval + ' days. '
+              : '') +
+            (all.some((d) => Math.abs(diffUtcDays(date, d)) < 21)
+              ? 'Another start is less than 21 days away. Check whether you meant to correct it.'
+              : ''),
+      replaceLatest ? 'Move start' : remove ? 'Remove start' : 'Record start',
     ))
   )
     return

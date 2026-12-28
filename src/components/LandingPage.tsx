@@ -1,3 +1,4 @@
+import { Sidebar } from './Sidebar'
 import { useRef, useState, useEffect } from 'react';
 import {
   ArrowRight,
@@ -163,7 +164,7 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
         <section className="main-layout" style={{ marginTop: '0.5rem' }}>
           
           {/* LEFT SIDEBAR */}
-          <aside className="sidebar lp-sidebar">
+          <Sidebar className="lp-sidebar">
             <div className="glass-card panel lp-hover-card" id="mission">
               <div className="panel-header">
                 <div>
@@ -233,7 +234,7 @@ export function LandingPage({ onGoToApp }: LandingPageProps) {
                 ))}
               </div>
             </div>
-          </aside>
+          </Sidebar>
 
           {/* MAIN CONTENT */}
           <main className="main-content">

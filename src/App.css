@@ -21,7 +21,7 @@
 .app-wrapper {
   min-height: 100vh;
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
   padding: 0.75rem clamp(0.75rem, 2.5vw, 1.5rem) 2rem clamp(0.75rem, 2.5vw, 1.5rem);
   width: 100%;
   box-sizing: border-box;
@@ -340,14 +340,20 @@
   box-sizing: border-box;
 }
 
-@media (min-width: 1280px) {
-  .sidebar {
+@media (min-width: 1121px) {
+  .tracker .sidebar,
+  .lp-sidebar {
     position: sticky;
-    top: 5rem;
+    top: min(1rem, calc(100dvh - var(--sidebar-height, 0px) - 1rem));
+    align-self: start;
   }
 }
 
 @media (max-width: 1279px) {
+  .lp-sidebar {
+    position: static;
+  }
+
   .sidebar.mobile-hidden {
     display: none;
   }

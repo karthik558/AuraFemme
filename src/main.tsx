@@ -43,6 +43,23 @@ export function Root() {
     root.style.colorScheme = resolvedTheme
   }, [themeMode])
 
+  useEffect(() => {
+    const loader = document.getElementById('aura-load')
+    if (!loader) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      loader.remove()
+      return
+    }
+    const timer = window.setTimeout(
+      () => {
+        loader.classList.add('ready')
+        window.setTimeout(() => loader.remove(), 260)
+      },
+      Math.max(0, 1100 - performance.now()),
+    )
+    return () => window.clearTimeout(timer)
+  }, [])
+
   const navigateToApp = () => {
     window.scrollTo(0, 0)
     setShowApp(true)

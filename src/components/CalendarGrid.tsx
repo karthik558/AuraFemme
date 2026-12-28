@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   Star,
   Droplet,
@@ -9,6 +8,7 @@ import {
 import {
   addUtcDays,
   dayInfo,
+  projectedStart,
   formatUtcDateLabel,
   type Metrics,
 } from '../utils/calculator'
@@ -17,12 +17,21 @@ import './CalendarGrid.css'
 export function CalendarGrid({
   metrics: m,
   open,
+  month,
+  setMonth,
 }: {
   metrics: Metrics
+  month: string
+  setMonth: (value: string) => void
   open: (date: string) => void
 }) {
   const { logs, pastPeriodDates } = useAppStore()
-  const [month, setMonth] = useState(m.todayIso.slice(0, 7))
+  const forecast = projectedStart(
+    month <= m.todayIso.slice(0, 7) ? m.todayIso : month + '-01',
+    m.lastPeriodDate,
+    m.cycleLength,
+  )
+  const following = addUtcDays(forecast, m.cycleLength)
   const first = month + '-01',
     next = addUtcDays(first, 31).slice(0, 7)
   const offset = new Date(first).getUTCDay(),
@@ -76,6 +85,28 @@ export function CalendarGrid({
         </div>
       </div>
 
+      <div className="forecast-summary">
+        <Droplet size={18} />
+        <div>
+          <strong>
+            {forecast.startsWith(month)
+              ? following.startsWith(month)
+                ? 'Estimated period starts'
+                : 'Estimated period start'
+              : 'Next estimated start'}{' '}
+            · {formatUtcDateLabel(forecast)}
+            {following.startsWith(month) &&
+              ' and ' + formatUtcDateLabel(following)}
+          </strong>
+          <p>
+            Every {m.cycleLength} days from{' '}
+            {formatUtcDateLabel(m.lastPeriodDate)}.{' '}
+            {m.nextPeriodCountdown <= 0
+              ? 'A start is due or missing. Only future period estimates are shown until you record it.'
+              : 'Dates further ahead are less certain.'}
+          </p>
+        </div>
+      </div>
       <div className="calendar-grid-wrapper">
         <div className="calendar-weekdays">
           {weekdays.map((day) => (
@@ -106,7 +137,11 @@ export function CalendarGrid({
                     : day?.phase
             const description = [
               formatUtcDateLabel(date),
-              day?.recorded ? 'Recorded start' : '',
+              day?.recorded
+                ? 'Recorded start'
+                : day?.projected && day.day === 1
+                  ? 'Estimated start'
+                  : '',
               day?.fertile ? 'Estimated fertile window' : '',
               text,
               day?.peak ? 'Estimated ovulation' : '',
@@ -148,6 +183,10 @@ export function CalendarGrid({
                     {logs[date] && <i className="entry-dot" />}
                   </span>
                 </span>
+                {((day?.projected && day.day === 1) ||
+                  (date === m.nextPeriodIso && date === m.todayIso)) && (
+                  <i className="start-line estimated" />
+                )}
                 {day?.recorded && <i className="start-line" />}
               </button>
             )
@@ -155,8 +194,8 @@ export function CalendarGrid({
         </div>
       </div>
       <p className="metric-helper">
-        Underline · recorded start · Dot · daily entry · Star · estimated
-        ovulation
+        Solid line · recorded start · Dashed line · estimated start · Dot ·
+        daily entry · Star · estimated ovulation
       </p>
     </section>
   )

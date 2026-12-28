@@ -1,3 +1,5 @@
+import { Sidebar } from './components/Sidebar'
+import { CycleSuggestion } from './components/CycleSuggestion'
 import { confirmAction } from './utils/confirmAction'
 import {
   lazy,
@@ -9,6 +11,12 @@ import {
 } from 'react'
 import {
   House,
+  Moon,
+  Sun,
+  Download,
+  Upload,
+  Keyboard,
+  Users,
   CalendarDays,
   BookOpen,
   History,
@@ -25,6 +33,7 @@ import {
   localToday,
   addUtcDays,
   dayInfo,
+  diffUtcDays,
   buildCycleMetrics,
   formatUtcDateLabel as label,
 } from './utils/calculator'
@@ -114,6 +123,7 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
   >(null)
   const [selected, select] = useState(today)
   const [jump, setJump] = useState(today)
+  const [month, setMonth] = useState(today.slice(0, 7))
   const [comparison, compare] = useState(today)
   const [reportDate, setReportDate] = useState('')
   const file = useRef<HTMLInputElement>(null)
@@ -430,7 +440,7 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
           {tabs.map((t) => navButton(t))}
         </nav>
         <div className="main-layout">
-          <aside className="sidebar">
+          <Sidebar>
             {modal !== 'controls' && controls}
             <button className="user-badge" onClick={() => setModal('settings')}>
               <span className="user-avatar">
@@ -439,7 +449,7 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
               {profile?.name || 'Guest'}
               <Settings size={16} />
             </button>
-          </aside>
+          </Sidebar>
           <main className="main-content">
             {dirty && (
               <div className="row notice">
@@ -516,25 +526,39 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
               )}
               {tab === 'calendar' && (
                 <>
-                  <CalendarGrid metrics={m} open={open} />
+                  <CalendarGrid
+                    metrics={m}
+                    open={open}
+                    month={month}
+                    setMonth={setMonth}
+                  />
+                  <div className="calendar-suggestion">
+                    <CycleSuggestion metrics={m} dirty={dirty} />
+                  </div>
                   <section className="sheet">
                     <div className="row">
                       <DateTriplet
                         label="Jump to a date"
                         value={jump}
-                        onChange={setJump}
+                        max={addUtcDays(today, 3653)}
+                        onChange={(date) => {
+                          setJump(date)
+                          setMonth(date.slice(0, 7))
+                        }}
                       />
                       <button
                         className="btn btn-outline"
-                        onClick={() => open(jump)}
+                        onClick={() => {
+                          setMonth(jump.slice(0, 7))
+                          open(jump)
+                        }}
                       >
                         View day
                       </button>
                     </div>
                     <p>
                       Choose a day to log symptoms or record a period start.
-                      Colors are estimates. Predictions pause when a period is
-                      due.
+                      Select a future day to review its estimate.
                     </p>
                   </section>
                 </>
@@ -582,7 +606,7 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
       {modal && (
         <Modal title={modal} close={close}>
           {modal === 'more' && (
-            <div className="stack">
+            <div className="stack settings-list">
               <div className="row">
                 <h2>More</h2>
                 <button aria-label="Close" onClick={close}>
@@ -591,7 +615,10 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
               </div>
               {navButton(tabs[2])}
               {navButton(tabs[5])}
-              <button onClick={() => setModal('settings')}>Settings</button>
+              <button onClick={() => setModal('settings')}>
+                <Settings />
+                Settings
+              </button>
             </div>
           )}
           {modal === 'controls' && (
@@ -660,37 +687,51 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
             </div>
           )}
           {modal === 'settings' && (
-            <div className="stack">
+            <div className="stack settings-list">
               <div className="row">
                 <h2>Settings</h2>
                 <button aria-label="Close" onClick={close}>
                   <X />
                 </button>
               </div>
-              <button onClick={edit}>Edit cycle and goal</button>
+              <button onClick={edit}>
+                <SlidersHorizontal />
+                Edit cycle and goal
+              </button>
               <button
                 onClick={() =>
                   s.setThemeMode(themeMode === 'light' ? 'dark' : 'light')
                 }
               >
-                Use {themeMode === 'light' ? 'dark' : 'light'} theme
+                {themeMode === 'light' ? <Moon /> : <Sun />}Use{' '}
+                {themeMode === 'light' ? 'dark' : 'light'} theme
               </button>
               <p>
                 Data stays in this browser unless exported. Backups and profiles
                 are unencrypted.
               </p>
-              {!guest && <button onClick={backup}>Download JSON backup</button>}
+              {!guest && (
+                <button onClick={backup}>
+                  <Download />
+                  Download JSON backup
+                </button>
+              )}
               <button onClick={() => file.current?.click()}>
+                <Upload />
                 Restore as new profile
               </button>
               <details>
-                <summary>Keyboard shortcuts</summary>
+                <summary>
+                  <Keyboard />
+                  Keyboard shortcuts
+                </summary>
                 <p>
                   1–6 switch tabs. Shift+D changes theme. Use Ctrl or ⌘ with
                   comma for settings, E for backup or I to import.
                 </p>
               </details>
               <button className="primary" onClick={reset}>
+                <Users />
                 Switch profiles
               </button>
             </div>
@@ -699,18 +740,25 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
           {modal === 'entry' && (
             <>
               <p>
-                {info && !(info.phase === 'Phase unknown' && selected > today)
-                  ? (info.projected ? 'Projected day ' : 'Day ') +
+                {info?.projected && info.bleeding
+                  ? 'Estimated period · Day ' +
                     info.day +
-                    ' · ' +
-                    info.phase +
-                    (info.fertile ? ' · Estimated fertile window' : '')
-                  : 'No estimate'}
+                    ' of ' +
+                    m.bleedingDuration
+                  : info &&
+                      !(info.phase === 'Phase unknown' && selected > today)
+                    ? (info.projected ? 'Projected day ' : 'Day ') +
+                      info.day +
+                      ' · ' +
+                      info.phase +
+                      (info.fertile ? ' · Estimated fertile window' : '')
+                    : 'No estimate'}
               </p>
               {selected <= today ? (
                 <>
                   {!guest && (
                     <button
+                      className="btn btn-outline start-action"
                       disabled={
                         dirty || (info?.recorded && !pastPeriodDates.length)
                       }
@@ -728,6 +776,22 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
                           : 'Record period start'}
                     </button>
                   )}
+                  {info?.recorded && selected === m.lastPeriodDate && (
+                    <CycleSuggestion metrics={m} dirty={dirty} />
+                  )}
+                  {!guest &&
+                    !dirty &&
+                    !info?.recorded &&
+                    Math.abs(diffUtcDays(selected, m.lastPeriodDate)) < 21 &&
+                    selected > (pastPeriodDates.at(-1) ?? '') && (
+                      <button
+                        className="btn btn-primary start-action"
+                        onClick={() => changeStart(selected, true)}
+                      >
+                        Move start from {label(m.lastPeriodDate)} to{' '}
+                        {label(selected)}
+                      </button>
+                    )}
                   <DailyLogEditor
                     key={selected}
                     dateIso={selected}
@@ -744,7 +808,9 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
               ) : (
                 <div className="row">
                   <h2>{label(selected)}</h2>
-                  <button onClick={close}>Close</button>
+                  <button className="btn btn-outline" onClick={close}>
+                    Close
+                  </button>
                 </div>
               )}
             </>

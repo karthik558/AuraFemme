@@ -49,8 +49,34 @@
       }
     }
     </script>
+    <style>
+      #aura-load {
+        position:fixed; inset:0; z-index:10000; display:grid; place-content:center;
+        justify-items:center; background:var(--bg-main,#fff9f9);
+        transition:opacity .24s ease;
+      }
+      #aura-load.ready {opacity:0; pointer-events:none}
+      #aura-load svg {width:108px;height:112px;overflow:visible}
+      #aura-load .drop {animation:settle 1.35s ease-in-out infinite; transform-origin:50% 78%}
+      #aura-load ellipse {animation:ripple 1.35s ease-out infinite; transform-origin:50% 82%}
+      #aura-load img {width:108px;height:58px;object-fit:contain}
+      @keyframes settle {0%,100% {transform:translateY(-10px)} 48% {transform:scale(1.04,.96)}}
+      @keyframes ripple {0%,36% {transform:scale(.26);opacity:0} 50% {opacity:.8} 100% {transform:scale(1.32);opacity:0}}
+      @media(prefers-reduced-motion:reduce){#aura-load *{animation:none!important} #aura-load{transition:none}}
+    </style>
   </head>
   <body>
+    <div id="aura-load" role="status" aria-label="Loading Aura Femme">
+      <svg viewBox="0 0 100 110" aria-hidden="true">
+        <defs><linearGradient id="petal" x2=".8" y2="1"><stop stop-color="#ff8e98"/><stop offset=".55" stop-color="#ed334b"/><stop offset="1" stop-color="#a50d37"/></linearGradient></defs>
+        <ellipse cx="50" cy="90" rx="38" ry="8" fill="none" stroke="#ea576d"/>
+        <g class="drop">
+          <path fill="url(#petal)" d="M50 13C46 28 24 46 24 61a26 26 0 0 0 52 0C76 46 54 28 50 13Z"/>
+          <path fill="#fff" opacity=".82" d="M50 75Q33 71 32 55Q46 59 50 75M50 75Q50 53 68 48Q67 67 50 75"/>
+        </g>
+      </svg>
+      <img src="/icon-color.png" alt="" />
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
