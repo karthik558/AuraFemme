@@ -2,11 +2,7 @@ import { CycleSuggestion } from './CycleSuggestion'
 import { useState } from 'react'
 import { Activity, Baby, ShieldCheck, X } from 'lucide-react'
 import { DateTriplet } from './DateTriplet'
-import {
-  addUtcDays,
-  formatUtcDateLabel,
-  type Metrics,
-} from '../utils/calculator'
+import { formatUtcDateLabel, type Metrics } from '../utils/calculator'
 import { useAppStore } from '../store'
 import { changeStart } from '../utils/changeStart'
 import type { CycleInput } from '../types'
@@ -24,9 +20,9 @@ export function CycleControls({
   discard: () => void
 }) {
   const s = useAppStore()
-  const [past, setPast] = useState('')
+  const [pending, setPending] = useState('')
   const [adding, setAdding] = useState(false)
-  const [error, setError] = useState('')
+
   const latest = s.pastPeriodDates.at(-1)
   return (
     <div className="glass-card panel inputs">
@@ -65,54 +61,81 @@ export function CycleControls({
           label="Last period start"
           value={m.lastPeriodDate}
           onChange={(date) => {
-            if (latest && date <= latest) {
-              setError('Choose a date after ' + formatUtcDateLabel(latest))
-              return
-            }
-            setError('')
-            change({ lastPeriodDate: date })
+            if (s.authMode === 'guest') return change({ lastPeriodDate: date })
+            setAdding(false)
+            setPending(date)
           }}
         />
-        {error && <p role="alert">{error}</p>}
-        <p className="field-helper">
-          Correct the latest date here. Record a new start in Calendar.
-        </p>
         {s.authMode !== 'guest' && (
           <div className="field-group">
             <div className="field-header">
               <span className="field-label">Past period log</span>
               <button
                 className="btn-text-sm"
-                disabled={dirty || m.lastPeriodDate === '1900-01-01'}
+                disabled={dirty}
                 onClick={() => {
-                  setPast(addUtcDays(m.lastPeriodDate, -m.cycleLength))
+                  setPending('')
                   setAdding(!adding)
                 }}
               >
                 {adding ? 'Cancel' : '+ Add date'}
               </button>
             </div>
-            {adding && !dirty && (
-              <>
-                <DateTriplet
-                  label="Earlier start"
-                  max={addUtcDays(m.lastPeriodDate, -1)}
-                  value={past}
-                  onChange={setPast}
-                />
-                <button
-                  className="btn btn-outline"
-                  disabled={
-                    s.pastPeriodDates.includes(past) || past < '1900-01-01'
-                  }
-                  onClick={() => {
-                    changeStart(past)
-                    setAdding(false)
-                  }}
-                >
-                  Add start
-                </button>
-              </>
+            {adding && (
+              <DateTriplet
+                label="Period start to add"
+                value={pending}
+                onChange={setPending}
+              />
+            )}
+            {(adding || pending) && (
+              <div className="start-choice">
+                {!adding && <strong>{formatUtcDateLabel(pending)}</strong>}
+                {dirty ? (
+                  <p>Save or reset your changes first.</p>
+                ) : !pending ? (
+                  <p>Choose any known start, including a newer date.</p>
+                ) : s.pastPeriodDates.includes(pending) ||
+                  pending === m.lastPeriodDate ? (
+                  <p>This start is already recorded.</p>
+                ) : (
+                  <>
+                    <button
+                      className="btn btn-primary"
+                      onClick={async () => {
+                        await changeStart(pending)
+                        setPending('')
+                        setAdding(false)
+                      }}
+                    >
+                      Add start
+                    </button>
+                    <p>
+                      Keep all recorded dates. Missing months are estimated
+                      separately.
+                    </p>
+                    {!adding && (!latest || pending > latest) && (
+                      <button
+                        className="btn btn-outline"
+                        onClick={async () => {
+                          await changeStart(pending, true)
+                          setPending('')
+                        }}
+                      >
+                        Correct {formatUtcDateLabel(m.lastPeriodDate)}
+                      </button>
+                    )}
+                  </>
+                )}
+                {!adding && (
+                  <button
+                    className="btn-text-sm"
+                    onClick={() => setPending('')}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
             )}
             <div className="past-dates-chip-list">
               {s.pastPeriodDates.map((d) => (
@@ -130,7 +153,7 @@ export function CycleControls({
             </div>
             {!latest && (
               <p className="field-helper">
-                Add an earlier start to compare cycles.
+                Add an earlier or later start to compare cycles.
               </p>
             )}
           </div>

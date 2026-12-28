@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  gapEstimates,
   cycleSuggestion,
   projectedStart,
   localToday,
@@ -138,4 +139,32 @@ test('actual dates replace forecasts and suggest a length from recent intervals'
     cycleSuggestion(['2024-01-30', ...dates.slice(0, 6)], dates[6]).days,
     28,
   )
+})
+
+test('April, May and December gaps are estimates only and recalculate when a known start is added', () => {
+  const past = ['2026-04-10', '2026-05-16'],
+    last = '2026-12-08'
+  const metrics = buildCycleMetrics({ ...baseline, lastPeriodDate: last }, last)
+  assert.equal(cycleSuggestion(past, last).days, 36)
+  const estimates = gapEstimates(past[1], last, 36)
+  assert.equal(estimates.length, 5)
+  for (const date of estimates) {
+    const info = dayInfo(date, metrics, past)
+    assert.equal(info.projected, true)
+    assert.equal(info.recorded, false)
+    assert.equal(info.fertile, false)
+    assert.equal(info.day, 1)
+  }
+  const inserted = addUtcDays(estimates[1], 2)
+  const updated = periodDates([last, ...past, inserted], last)
+  assert.equal(updated.lastPeriodDate, last)
+  assert.equal(
+    dayInfo(inserted, metrics, updated.pastPeriodDates).recorded,
+    true,
+  )
+  assert.equal(
+    dayInfo(estimates[1], metrics, updated.pastPeriodDates).projected,
+    false,
+  )
+  assert.equal(gapEstimates(past[0], past[1], 36).length, 0)
 })

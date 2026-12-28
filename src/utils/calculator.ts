@@ -121,16 +121,31 @@ export function dayInfo(date: string, m: Metrics, past: string[] = []) {
     ? m.nextPeriodIso
     : [...past, m.lastPeriodDate].filter((d) => d > start).sort()[0]
   const length = diffUtcDays(next, start)
+  // Only infer possible period starts in a gap. Never infer historical fertility.
+  const missing =
+    !current && length > 40
+      ? gapEstimates(
+          start,
+          next,
+          cycleSuggestion(past, m.lastPeriodDate).days ?? m.cycleLength,
+        )
+      : []
+  const inferred = missing.filter((d) => d <= date).at(-1)
   const projected = current && elapsed >= length
   const unknown = projected && m.nextPeriodCountdown <= 0 && date <= m.todayIso
-  const day = unknown || !projected ? elapsed + 1 : (elapsed % length) + 1
+  const day = inferred
+    ? diffUtcDays(date, inferred) + 1
+    : unknown || !projected
+      ? elapsed + 1
+      : (elapsed % length) + 1
   const peak = length - m.lutealPhaseLength
   const uncertain = projected && m.nextPeriodCountdown <= 0
   const modelled = !uncertain && length >= 21 && length <= 40
   return {
     day,
     recorded: elapsed === 0,
-    projected: projected && !unknown,
+    projected:
+      (projected && !unknown) || (!!inferred && day <= m.bleedingDuration),
     bleeding: !unknown && day <= m.bleedingDuration,
     fertile: modelled && day >= peak - 5 && day <= peak + 1,
     peak: modelled && day === peak,
@@ -173,4 +188,18 @@ export function cycleSuggestion(past: string[], start: string) {
 export function projectedStart(from: string, start: string, length: number) {
   const cycles = Math.max(1, Math.ceil(diffUtcDays(from, start) / length))
   return addUtcDays(start, cycles * length)
+}
+
+// Divide a gap evenly between known endpoints, only when plausible lengths fit.
+export function gapEstimates(from: string, to: string, usual: number) {
+  const span = diffUtcDays(to, from)
+  if (span <= 40) return []
+  const cycles = Math.min(
+    Math.floor(span / 21),
+    Math.max(Math.ceil(span / 40), Math.round(span / usual)),
+  )
+  if (cycles < 2 || span / cycles > 40) return []
+  return Array.from({ length: cycles - 1 }, (_, i) =>
+    addUtcDays(from, Math.round((span * (i + 1)) / cycles)),
+  )
 }

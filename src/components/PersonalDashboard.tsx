@@ -8,6 +8,8 @@ import {
   Activity,
   Target,
   Dna,
+  Plus,
+  SlidersHorizontal,
   Info,
 } from 'lucide-react'
 import {
@@ -27,6 +29,7 @@ import type { UserProfile } from '../types'
 import {
   type Metrics as CycleMetrics,
   formatUtcDateLabel,
+  diffUtcDays,
 } from '../utils/calculator'
 import { useAppStore } from '../store'
 import SystemAnatomyTracker from './SystemAnatomyTracker'
@@ -36,6 +39,8 @@ import './PersonalDashboard.css'
 import './LandingPage.css'
 
 interface PersonalDashboardProps {
+  onLog: () => void
+  onCycle: () => void
   userProfile: UserProfile | null
   metrics: CycleMetrics
   authMode: 'guest' | 'authenticated' | 'unauthenticated'
@@ -63,6 +68,8 @@ export const PersonalDashboard = memo(function PersonalDashboard({
   authMode,
   goal,
   onInspectMetric,
+  onLog,
+  onCycle,
 }: PersonalDashboardProps) {
   let displayName = 'there'
   if (userProfile?.name && userProfile.name.trim() !== '') {
@@ -113,8 +120,11 @@ export const PersonalDashboard = memo(function PersonalDashboard({
           day: 'numeric',
           month: 'short',
         }),
-        length: (Date.parse(d) - Date.parse(sorted[i])) / 86400000,
+        length: diffUtcDays(d, sorted[i]),
+        start: sorted[i],
+        end: d,
       }))
+      .filter((item) => item.length >= 21 && item.length <= 40)
       .slice(-6)
   }, [pastPeriodDates, metrics.lastPeriodDate])
   const hasRealHistory = historyData.length > 0
@@ -161,6 +171,16 @@ export const PersonalDashboard = memo(function PersonalDashboard({
             </p>
           </div>
 
+          <div className="hero-actions">
+            <button className="btn btn-primary" onClick={onLog}>
+              <Plus size={16} />
+              Log today
+            </button>
+            <button className="btn btn-outline" onClick={onCycle}>
+              <SlidersHorizontal size={16} />
+              Cycle details
+            </button>
+          </div>
           <div className="bio-fact-card">
             <div className="bio-fact-header">
               <div className="bio-icon-badge">
@@ -486,7 +506,7 @@ export const PersonalDashboard = memo(function PersonalDashboard({
               </h3>
               <p className="chart-subtitle">
                 {hasRealHistory
-                  ? 'Recorded cycle lengths'
+                  ? 'Recorded intervals of 21–40 days · gaps excluded'
                   : 'Estimated days by phase · add an earlier start for history'}
               </p>
             </div>
@@ -517,12 +537,29 @@ export const PersonalDashboard = memo(function PersonalDashboard({
                     domain={[0, 'auto']}
                   />
                   <RechartsTooltip
-                    contentStyle={{
-                      background: 'var(--bg-card)',
-                      borderRadius: 12,
+                    cursor={{ fill: 'var(--accent-soft)' }}
+                    isAnimationActive={false}
+                    wrapperStyle={{ pointerEvents: 'none', zIndex: 3 }}
+                    content={({ active, payload }) => {
+                      const item = payload?.[0]?.payload
+                      if (!active || !item) return null
+                      return (
+                        <div className="length-tooltip">
+                          <strong>{item.length} days</strong>
+                          <span>{formatUtcDateLabel(item.start)}</span>
+                          <span>to {formatUtcDateLabel(item.end)}</span>
+                        </div>
+                      )
                     }}
                   />
-                  <Bar dataKey="length" radius={[4, 4, 0, 0]} maxBarSize={36}>
+                  <Bar
+                    dataKey="length"
+                    name="Cycle length"
+                    isAnimationActive={false}
+                    activeBar={{ fill: 'var(--accent-primary)' }}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={42}
+                  >
                     {historyData.map((_entry, index) => (
                       <Cell
                         key={`cell-${index}`}

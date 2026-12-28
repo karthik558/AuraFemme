@@ -31,9 +31,13 @@ export async function changeStart(date: string, replaceLatest = false) {
           : 'Record ' +
             formatUtcDateLabel(date) +
             ' as a new period start? ' +
-            (interval > 0
-              ? 'The previous cycle lasted ' + interval + ' days. '
-              : '') +
+            (interval > 40
+              ? 'There are ' +
+                interval +
+                ' days between records. Missing dates will only be estimates. '
+              : interval > 0
+                ? 'The previous cycle lasted ' + interval + ' days. '
+                : '') +
             (all.some((d) => Math.abs(diffUtcDays(date, d)) < 21)
               ? 'Another start is less than 21 days away. Check whether you meant to correct it.'
               : ''),

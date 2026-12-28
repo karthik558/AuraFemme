@@ -160,6 +160,18 @@ export default function ReportExport({
               d === m.lastPeriodDate
                 ? m.cycleLength
                 : diffUtcDays(starts[starts.indexOf(d) - 1], d)
+            if (length > 40)
+              return (
+                <section key={d}>
+                  <h3>
+                    {label(d)} – {label(addUtcDays(d, length))}
+                  </h3>
+                  <p>
+                    {length} days between recorded starts. A cycle map is
+                    unavailable because dates may be missing.
+                  </p>
+                </section>
+              )
             return (
               <section key={d}>
                 <h3>
@@ -205,7 +217,6 @@ export default function ReportExport({
                   ))}
                   <small>Underline · entry</small>
                 </div>
-                {length > 40 && <small>First 40 of {length} days shown</small>}
               </section>
             )
           })}
@@ -311,7 +322,10 @@ export default function ReportExport({
               />
               {label(d)} ·{' '}
               {i
-                ? diffUtcDays(starts[i - 1], d) + ' ' + tr('days')
+                ? diffUtcDays(starts[i - 1], d) +
+                  ' ' +
+                  tr('days') +
+                  (diffUtcDays(starts[i - 1], d) > 40 ? ' between records' : '')
                 : tr('current_cycle')}
             </label>
           ))}

@@ -3,6 +3,8 @@ import { useState } from 'react'
 import {
   addUtcDays,
   diffUtcDays,
+  gapEstimates,
+  cycleSuggestion,
   formatUtcDateLabel as label,
   type Metrics,
 } from '../utils/calculator'
@@ -26,6 +28,9 @@ export function HistoryDashboard({
   const [query, setQuery] = useState('')
   const dates = [m.lastPeriodDate, ...pastPeriodDates.slice().reverse()]
   const lengths = dates.slice(1).map((d, i) => diffUtcDays(dates[i], d))
+  const usable = lengths.filter((n) => n >= 21 && n <= 40)
+  const usual =
+    cycleSuggestion(pastPeriodDates, m.lastPeriodDate).days ?? m.cycleLength
   const entries = Object.values(logs)
     .filter(
       (l) =>
@@ -42,18 +47,48 @@ export function HistoryDashboard({
       <section className="sheet">
         <h2>Period starts</h2>
         <p>
-          {lengths.length
-            ? 'Average recorded interval of ' +
-              (lengths.reduce((a, b) => a + b) / lengths.length).toFixed(1) +
-              ' days. Missing starts can affect this average.'
+          {usable.length
+            ? 'Average cycle length of ' +
+              Number(
+                (usable.reduce((a, b) => a + b) / usable.length).toFixed(1),
+              ) +
+              ' days. Only intervals of 21–40 days are included.'
             : 'Record another start in the calendar to compare intervals.'}
         </p>
-        {dates.map((date, i) => (
-          <button key={date} className="entry" onClick={() => open(date)}>
-            {label(date)}
-            <span>{i ? lengths[i - 1] + ' days' : 'Current cycle'}</span>
-          </button>
-        ))}
+        {dates.map((date, i) => {
+          const estimates = i ? gapEstimates(date, dates[i - 1], usual) : []
+          return (
+            <div key={date}>
+              <button className="entry" onClick={() => open(date)}>
+                {label(date)}
+                <span>
+                  {i
+                    ? lengths[i - 1] +
+                      (lengths[i - 1] > 40 ? ' days between records' : ' days')
+                    : 'Current cycle'}
+                </span>
+              </button>
+              {!!estimates.length && (
+                <details className="gap-details">
+                  <summary>
+                    {estimates.length} possible missing{' '}
+                    {estimates.length === 1 ? 'start' : 'starts'}
+                  </summary>
+                  <p>
+                    Estimated between recorded dates using a {usual}-day cycle
+                    as a guide. Select a date to confirm it if known.
+                  </p>
+                  {estimates.map((d) => (
+                    <button key={d} className="entry" onClick={() => open(d)}>
+                      {label(d)}
+                      <span>Estimated</span>
+                    </button>
+                  ))}
+                </details>
+              )}
+            </div>
+          )
+        })}
       </section>
       <section className="sheet">
         <h2>Daily entries</h2>

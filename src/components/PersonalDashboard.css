@@ -72,10 +72,9 @@
 
 /* Bio Fact Card */
 .bio-fact-card {
-  border-radius: var(--radius-lg);
-  padding: clamp(0.85rem, 2vw, 1.15rem);
-  background: var(--bg-inset);
-  border: 1px solid var(--border-subtle);
+  margin-top:.4rem;
+  padding-top:1rem;
+  border-top:1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -111,10 +110,9 @@
 .bio-fact-quote {
   margin: 0;
   font-size: clamp(0.85rem, 2vw, 0.95rem);
-  color: var(--text-strong);
-  line-height: 1.5;
-  font-weight: 500;
-  font-style: italic;
+  line-height:1.55;
+  font-weight:400;
+  color:var(--text-muted);
 }
 
 /* KPI Cards Row */
@@ -378,4 +376,23 @@
   .dashboard-hero-image {
     display: none;
   }
+}
+
+.hero-actions {
+  display:flex;
+  gap:.65rem;
+  flex-wrap:wrap;
+}
+.hero-actions .btn {
+  display:inline-flex;
+  gap:.45rem;
+  padding:.65rem 1rem;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  font-size:.87rem;
+}
+@media(max-width:480px){
+ .hero-actions {gap:.4rem}
+ .hero-actions .btn {flex:1;padding:.5rem .3rem;font-size:.8rem}
 }

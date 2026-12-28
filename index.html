@@ -52,14 +52,17 @@
     <style>
       #aura-load {
         position:fixed; inset:0; z-index:10000; display:grid; place-content:center;
-        justify-items:center; background:var(--bg-main,#fff9f9);
+        justify-items:center; background:radial-gradient(ellipse at center,#e9426010,transparent 55%),var(--bg-main,#fff9f9);
         transition:opacity .24s ease;
       }
       #aura-load.ready {opacity:0; pointer-events:none}
-      #aura-load svg {width:108px;height:112px;overflow:visible}
+      #aura-load svg {width:124px;height:136px;overflow:visible}
       #aura-load .drop {animation:settle 1.35s ease-in-out infinite; transform-origin:50% 78%}
       #aura-load ellipse {animation:ripple 1.35s ease-out infinite; transform-origin:50% 82%}
-      #aura-load img {width:108px;height:58px;object-fit:contain}
+      #aura-load img {width:122px;height:64px;object-fit:contain}
+      #aura-load .petals {transform-origin:50px 85px;animation:bloom 1.35s ease-in-out infinite}
+      #aura-load .drop {filter:drop-shadow(0 6px 7px #ab153729)}
+      @keyframes bloom {0%,100% {transform:scale(.82);opacity:.45} 52% {transform:scale(1);opacity:1}}
       @keyframes settle {0%,100% {transform:translateY(-10px)} 48% {transform:scale(1.04,.96)}}
       @keyframes ripple {0%,36% {transform:scale(.26);opacity:0} 50% {opacity:.8} 100% {transform:scale(1.32);opacity:0}}
       @media(prefers-reduced-motion:reduce){#aura-load *{animation:none!important} #aura-load{transition:none}}
@@ -70,8 +73,13 @@
       <svg viewBox="0 0 100 110" aria-hidden="true">
         <defs><linearGradient id="petal" x2=".8" y2="1"><stop stop-color="#ff8e98"/><stop offset=".55" stop-color="#ed334b"/><stop offset="1" stop-color="#a50d37"/></linearGradient></defs>
         <ellipse cx="50" cy="90" rx="38" ry="8" fill="none" stroke="#ea576d"/>
+        <g class="petals" fill="#ff9ca9" fill-opacity=".26" stroke="#ec647a" stroke-width=".8">
+          <path id="leaf" d="M50 86Q9 83 5 50Q32 55 50 86ZM50 86Q13 70 20 28Q45 44 50 86Z"/>
+          <use href="#leaf" transform="translate(100 0) scale(-1 1)"/>
+        </g>
         <g class="drop">
           <path fill="url(#petal)" d="M50 13C46 28 24 46 24 61a26 26 0 0 0 52 0C76 46 54 28 50 13Z"/>
+          <path d="M33 52Q35 46 41 40" stroke="white" stroke-opacity=".62" stroke-width="3" stroke-linecap="round" fill="none"/>
           <path fill="#fff" opacity=".82" d="M50 75Q33 71 32 55Q46 59 50 75M50 75Q50 53 68 48Q67 67 50 75"/>
         </g>
       </svg>

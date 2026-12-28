@@ -450,7 +450,10 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
               <Settings size={16} />
             </button>
           </Sidebar>
-          <main className="main-content">
+          <main
+            className="main-content"
+            aria-label={tabs.find(([key]) => key === tab)?.[1]}
+          >
             {dirty && (
               <div className="row notice">
                 Previewing unsaved cycle settings
@@ -468,20 +471,19 @@ export function App({ onGoHome }: { onGoHome: () => void }) {
                 <button onClick={reset}>Profiles</button>
               </div>
             )}
-            <div className="row heading">
-              <h1 className="panel-title">
-                {tabs.find(([key]) => key === tab)?.[1]}
-              </h1>
-              {['overview', 'calendar', 'history'].includes(tab) && (
+            {['calendar', 'history'].includes(tab) && (
+              <div className="heading actions">
                 <button className="btn btn-primary" onClick={() => open(today)}>
                   <Plus size={16} /> Log today
                 </button>
-              )}
-            </div>
+              </div>
+            )}
             <Suspense fallback={<p role="status">Loading…</p>}>
               {tab === 'overview' && (
                 <>
                   <PersonalDashboard
+                    onLog={() => open(today)}
+                    onCycle={() => setModal('controls')}
                     metrics={m}
                     userProfile={profile}
                     goal={m.goal}
